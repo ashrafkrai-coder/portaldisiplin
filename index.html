@@ -486,10 +486,13 @@ function renderAll() {
 }
 
 /* ---------- Pembantu data ---------- */
-const kategori = () => [...new Set(S.menu.map(m => m.kategori || 'Lain-lain'))];
+const KATEGORI_LALAI = ['PENTADBIRAN UNIT', 'OPERASI & PEMANTAUAN', 'PENGURUSAN KES', 'REKOD DISIPLIN', 'APLIKASI'];
+const namaKategori = k => KATEGORI_LALAI.find(x => x.toLowerCase() === String(k || '').trim().toLowerCase()) || String(k || 'Lain-lain').trim().toLocaleUpperCase('ms');
+const kategori = () => [...new Set([...KATEGORI_LALAI, ...S.menu.map(m => namaKategori(m.kategori))])];
 function kumpul(list) {
   const mp = new Map();
-  list.forEach(m => { const k = m.kategori || 'Lain-lain'; if (!mp.has(k)) mp.set(k, []); mp.get(k).push(m); });
+  KATEGORI_LALAI.forEach(k => mp.set(k, []));
+  list.forEach(m => { const k = namaKategori(m.kategori); if (!mp.has(k)) mp.set(k, []); mp.get(k).push(m); });
   return mp;
 }
 function selamat() { const h = new Date().getHours(); return h < 12 ? 'Selamat pagi' : h < 14 ? 'Selamat tengah hari' : h < 19 ? 'Selamat petang' : 'Selamat malam'; }
@@ -654,10 +657,9 @@ function openEditor(id) {
     <div class="group">
       <div class="field"><label for="e-t">Nama</label><input id="e-t" value="${esc(d.tajuk)}" maxlength="60" placeholder="cth: Rekod Kesalahan Disiplin" autocomplete="off"></div>
       <div class="field"><label for="e-u">Pautan</label><input id="e-u" value="${esc(d.url)}" type="url" inputmode="url" placeholder="https://drive.google.com/…" autocomplete="off" autocapitalize="off"></div>
-      <div class="field"><label for="e-k">Kategori</label><input id="e-k" value="${esc(d.kategori)}" maxlength="40" list="kats" autocomplete="off"></div>
+      <div class="field"><label for="e-k">Kategori</label><select id="e-k">${kategori().map(k => `<option value="${esc(k)}"${k === namaKategori(d.kategori) ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select></div>
       <div class="field"><label for="e-a">Akses</label><select id="e-a"><option value="semua"${d.akses !== 'admin' ? ' selected' : ''}>Semua ahli unit</option><option value="admin"${d.akses === 'admin' ? ' selected' : ''}>🔒 Admin sahaja</option></select></div>
     </div>
-    <datalist id="kats">${kategori().map(k => `<option value="${esc(k)}">`).join('')}</datalist>
     <div class="lbl">Ikon</div>
     <div class="group"><div class="emo" id="emo">${EMOJI.map(x => `<button type="button" data-e="${x}" class="${x === d.ikon ? 'on' : ''}">${x}</button>`).join('')}</div></div>
     <div class="lbl">Warna</div>
@@ -674,7 +676,7 @@ function openEditor(id) {
       if (!tajuk) { err.textContent = 'Sila isi nama pautan.'; return; }
       const url = normUrl($('#e-u', b).value);
       if (url === null) { err.textContent = 'Format pautan tidak sah.'; return; }
-      const item = { id: d.id || newId(), tajuk, url, kategori: $('#e-k', b).value.trim() || 'Lain-lain', ikon: d.ikon, warna: d.warna, akses: $('#e-a', b).value };
+      const item = { id: d.id || newId(), tajuk, url, kategori: namaKategori($('#e-k', b).value) || 'Lain-lain', ikon: d.ikon, warna: d.warna, akses: $('#e-a', b).value };
       if (asal) {
         const i = S.menu.findIndex(m => m.id === asal.id);
         // Tukar kategori — pindah ke hujung kategori baharu supaya kumpulan kekal bersebelahan
@@ -686,7 +688,7 @@ function openEditor(id) {
   });
 }
 function tambahKeKategori(item) {
-  let last = -1; S.menu.forEach((m, i) => { if (m.kategori === item.kategori) last = i; });
+  let last = -1; S.menu.forEach((m, i) => { if (namaKategori(m.kategori) === item.kategori) last = i; });
   if (last < 0) S.menu.push(item); else S.menu.splice(last + 1, 0, item);
 }
 
