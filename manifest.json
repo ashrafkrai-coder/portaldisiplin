@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Portal Disiplin – SMK Taman Medan",
+  "short_name": "Portal Disiplin",
+  "description": "Portal pautan Unit Disiplin: rekod disiplin, pengurusan kes, rondaan dan pentadbiran unit.",
+  "lang": "ms",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f2f2f7",
+  "theme_color": "#f2f2f7",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
