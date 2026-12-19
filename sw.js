@@ -1,6 +1,6 @@
 /* Service Worker – Portal Disiplin
  * Naikkan nombor VERSI setiap kali anda mengubah fail apl supaya cache dikemas kini. */
-const VERSI = 'portal-disiplin-multi-v1';
+const VERSI = 'portal-disiplin-multi-v2';
 const SHELL = [
   './',
   'index.html',
@@ -14,7 +14,8 @@ const SHELL = [
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(VERSI)
-      .then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))
+      // Simpan satu demi satu: jika satu ikon tiada, SW tetap dipasang (addCache sebelum ini gagal semua).
+      .then((c) => Promise.allSettled(SHELL.map((u) => c.add(new Request(u, { cache: 'reload' })))))
       .then(() => self.skipWaiting())
   );
 });
@@ -39,8 +40,11 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(
       fetch(req)
         .then((res) => {
-          const salin = res.clone();
-          caches.open(VERSI).then((c) => c.put('index.html', salin));
+          // Hanya simpan jawapan yang berjaya (halaman ralat 404/500 tidak boleh menggantikan apl).
+          if (res && res.ok) {
+            const salin = res.clone();
+            e.waitUntil(caches.open(VERSI).then((c) => c.put('index.html', salin)));
+          }
           return res;
         })
         .catch(() => caches.match('index.html').then((r) => r || caches.match('./')))
@@ -55,11 +59,12 @@ self.addEventListener('fetch', (e) => {
         .then((res) => {
           if (res && res.ok) {
             const salin = res.clone();
-            caches.open(VERSI).then((c) => c.put(req, salin));
+            e.waitUntil(caches.open(VERSI).then((c) => c.put(req, salin)));
           }
           return res;
         })
-        .catch(() => cached);
+        // Tiada cache & tiada rangkaian: pulangkan ralat rangkaian yang sah (bukan undefined).
+        .catch(() => cached || Response.error());
       return cached || rangkaian;
     })
   );

@@ -38,7 +38,8 @@ const CONFIG = {
   KUNCI_SAAT: 600,              // 10 minit.
   MAX_MENU: 150,
   MAX_PENGGUNA: 30,
-  MAX_LOG: 2000
+  MAX_LOG: 2000,
+  MAX_FOTO_CHARS: 49000         // Had sel Google Sheet ialah 50,000 aksara.
 };
 
 const SH = { PENGGUNA: 'Pengguna', MENU: 'Menu', SESI: 'Sesi', LOG: 'Log' };
@@ -88,10 +89,20 @@ function doPost(e) {
   } catch (err) {
     return out_({ ok: false, ralat: 'Permintaan tidak sah.' });
   }
+  if (!req || typeof req !== 'object' || Array.isArray(req) || typeof req.action !== 'string') {
+    return out_({ ok: false, ralat: 'Permintaan tidak sah.' });
+  }
 
   const lock = LockService.getScriptLock();
+  let dikunci = false;
   try {
-    lock.waitLock(20000);
+    try {
+      lock.waitLock(20000);
+      dikunci = true;
+    } catch (_) {
+      return out_({ ok: false, ralat: 'Pelayan sedang sibuk. Sila cuba sebentar lagi.' });
+    }
+
     const tindakan = {
       status: status_,
       daftar: daftar_,
@@ -114,7 +125,9 @@ function doPost(e) {
     console.error(err);
     return out_({ ok: false, ralat: 'Ralat pelayan. Cuba lagi sebentar.' });
   } finally {
-    try { lock.releaseLock(); } catch (_) {}
+    if (dikunci) {
+      try { lock.releaseLock(); } catch (_) {}
+    }
   }
 }
 
@@ -144,41 +157,51 @@ function daftar_(r) {
   const emel = String(r.emel || '').trim().toLowerCase();
   const kl = String(r.katalaluan || '');
   if (!nama) throw new Ralat_('Sila isi nama.');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emel)) throw new Ralat_('Format emel tidak sah.');
-  if (kl.length < 8) throw new Ralat_('Kata laluan minimum 8 aksara.');
+  if (emel.length > 150 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emel)) throw new Ralat_('Format emel tidak sah.');
+  if (kl.length < 8 || !kl.trim()) throw new Ralat_('Kata laluan minimum 8 aksara dan bukan ruang kosong.');
+  if (kl.length > 200) throw new Ralat_('Kata laluan terlalu panjang.');
   if (cariPengguna_(emel)) throw new Ralat_('Emel ini telah didaftarkan.');
   if (bil >= CONFIG.MAX_PENGGUNA) throw new Ralat_('Had bilangan pengguna telah dicapai.');
 
+  const id = Utilities.getUuid();
   const salt = Utilities.getUuid();
   const peranan = pertama ? 'admin' : 'ahli';
   const status = pertama ? 'aktif' : 'menunggu';
-  jadual_(SH.PENGGUNA).appendRow([Utilities.getUuid(), nama, emel, salt, hashKl_(kl, salt), peranan, status, new Date().toISOString(), '']);
+  const dicipta = new Date().toISOString();
+  const hash = hashKl_(kl, salt);
+  // 10 lajur sepadan dengan HDR.Pengguna (termasuk foto)
+  tambahBaris_(jadual_(SH.PENGGUNA), [id, nama, emel, salt, hash, peranan, status, dicipta, '', '']);
   resetGagal_(kunci);
   log_(emel, 'daftar', peranan + '/' + status);
 
   if (pertama) {
     semaiMenu_();
-    return sesiBaru_(cariPengguna_(emel));
+    return sesiBaru_({ id: id, nama: nama, emel: emel, peranan: peranan, status: status, foto: '' });
   }
   return { ok: true, menunggu: true };
 }
 
 function logMasuk_(r) {
   const emel = String(r.emel || '').trim().toLowerCase();
-  const kunci = 'masuk:' + sha_(emel).slice(0, 20);
+  const kl = String(r.katalaluan || '');
+  if (emel.length > 150 || kl.length > 200) {
+    throw new Ralat_('Emel atau kata laluan salah.');
+  }
+  const kunci = kunciMasuk_(emel);
   semakKunci_(kunci);
   const u = cariPengguna_(emel);
-  const sah = u && sama_(hashKl_(String(r.katalaluan || ''), u.salt), u.hash);
+  // Hash tetap dikira walaupun emel tiada, supaya masa tindak balas tidak membocorkan akaun yang wujud.
+  const sah = u ? sama_(hashKl_(kl, u.salt), u.hash) : (hashKl_(kl, 'tiada-akaun'), false);
   if (!sah) {
     gagal_(kunci);
-    log_(emel, 'log_masuk_gagal', '');
+    log_(teks_(emel, 120), 'log_masuk_gagal', '');
     throw new Ralat_('Emel atau kata laluan salah.');
   }
   resetGagal_(kunci);
   if (u.status === 'menunggu') throw new Ralat_('Akaun anda menunggu kelulusan admin.');
   if (u.status !== 'aktif') throw new Ralat_('Akaun anda digantung. Hubungi admin unit.');
 
-  jadual_(SH.PENGGUNA).getRange(u._row, HDR.Pengguna.indexOf('loginAkhir') + 1).setValue(new Date().toISOString());
+  tulisSel_(jadual_(SH.PENGGUNA), u._row, HDR.Pengguna.indexOf('loginAkhir') + 1, new Date().toISOString());
   log_(u.emel, 'log_masuk', '');
   return sesiBaru_(u);
 }
@@ -188,12 +211,13 @@ function logMasuk_(r) {
 /* ------------------------------------------------------------------ */
 
 function sesi_(r) {
-  const u = sahkan_(r);
-  return paket_(u);
+  return paket_(sahkan_(r));
 }
 
 function logKeluar_(r) {
-  const h = sha_(String(r.token || ''));
+  const token = String(r.token || '');
+  if (token.length < 20) return { ok: true };
+  const h = sha_(token);
   const sh = jadual_(SH.SESI);
   padamBaris_(sh, baris_(sh).filter(function (x) { return x.tokenHash === h; }));
   return { ok: true };
@@ -203,20 +227,24 @@ function kemasProfil_(r) {
   const u = sahkan_(r);
   const nama = teks_(r.nama, 60);
   if (!nama) throw new Ralat_('Sila isi nama.');
-  jadual_(SH.PENGGUNA).getRange(u._row, HDR.Pengguna.indexOf('nama') + 1).setValue(nama);
-  return { ok: true, pengguna: { nama: nama, emel: u.emel, peranan: u.peranan } };
+  tulisSel_(jadual_(SH.PENGGUNA), u._row, HDR.Pengguna.indexOf('nama') + 1, nama);
+  u.nama = nama;
+  return { ok: true, pengguna: profilRingkas_(u) };
 }
 
 function tukarKataLaluan_(r) {
   const u = sahkan_(r);
+  const lama = String(r.lama || '');
+  const baru = String(r.baru || '');
+  if (lama.length > 200 || baru.length > 200) throw new Ralat_('Kata laluan terlalu panjang.');
+
   const kunci = 'tukar:' + sha_(u.emel).slice(0, 20);
   semakKunci_(kunci);
-  if (!sama_(hashKl_(String(r.lama || ''), u.salt), u.hash)) {
+  if (!sama_(hashKl_(lama, u.salt), u.hash)) {
     gagal_(kunci);
     throw new Ralat_('Kata laluan semasa salah.');
   }
-  const baru = String(r.baru || '');
-  if (baru.length < 8) throw new Ralat_('Kata laluan baru minimum 8 aksara.');
+  if (baru.length < 8 || !baru.trim()) throw new Ralat_('Kata laluan baru minimum 8 aksara dan bukan ruang kosong.');
   resetGagal_(kunci);
   tetapKl_(u, baru);
 
@@ -230,13 +258,17 @@ function tukarKataLaluan_(r) {
 
 function fotoProfil_(r) {
   const u = sahkan_(r);
+  if (r.foto != null && typeof r.foto !== 'string') throw new Ralat_('Format foto tidak sah.');
   const foto = String(r.foto || '');
-  if (foto && !/^data:image\/(png|jpeg|webp);base64,/.test(foto)) {
-    throw new Ralat_('Format foto tidak sah.');
+  if (foto) {
+    if (foto.length > CONFIG.MAX_FOTO_CHARS) throw new Ralat_('Saiz foto terlalu besar. Sila pilih foto yang lebih kecil.');
+    if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(foto)) {
+      throw new Ralat_('Format foto tidak sah.');
+    }
   }
-  const sh = jadual_(SH.PENGGUNA);
-  sh.getRange(u._row, HDR.Pengguna.indexOf('foto') + 1).setValue(foto);
-  return { ok: true, pengguna: { nama: u.nama, emel: u.emel, peranan: u.peranan, foto: foto } };
+  tulisSel_(jadual_(SH.PENGGUNA), u._row, HDR.Pengguna.indexOf('foto') + 1, foto);
+  u.foto = foto;
+  return { ok: true, pengguna: profilRingkas_(u) };
 }
 
 /* ------------------------------------------------------------------ */
@@ -248,13 +280,19 @@ function simpanMenu_(r) {
   if (!Array.isArray(r.menu)) throw new Ralat_('Data menu tidak sah.');
   if (r.menu.length > CONFIG.MAX_MENU) throw new Ralat_('Terlalu banyak pautan (had ' + CONFIG.MAX_MENU + ').');
 
-  const dipakai = {};
+  const dipakai = Object.create(null);
   const bersih = [];
   r.menu.forEach(function (m, i) {
+    if (!m || typeof m !== 'object') return;
     const tajuk = teks_(m.tajuk, 60);
     if (!tajuk) return;
-    let id = teks_(m.id, 40) || ('m' + Date.now().toString(36) + i);
-    if (dipakai[id]) id = id + '_' + i;
+    const asas = teks_(m.id, 40) || ('m' + Date.now().toString(36) + i);
+    let id = asas;
+    let cuba = i;
+    while (dipakai[id]) {
+      id = asas + '_' + cuba;
+      cuba++;
+    }
     dipakai[id] = true;
     bersih.push([
       id,
@@ -271,7 +309,11 @@ function simpanMenu_(r) {
   const sh = jadual_(SH.MENU);
   const akhir = sh.getLastRow();
   if (akhir > 1) sh.getRange(2, 1, akhir - 1, HDR.Menu.length).clearContent();
-  if (bersih.length) sh.getRange(2, 1, bersih.length, HDR.Menu.length).setValues(bersih);
+  if (bersih.length) {
+    const perlu = bersih.length + 1;
+    if (perlu > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), perlu - sh.getMaxRows());
+    sh.getRange(2, 1, bersih.length, HDR.Menu.length).setNumberFormat('@').setValues(bersih);
+  }
   log_(u.emel, 'simpan_menu', bersih.length + ' pautan');
   return { ok: true, menu: ambilMenu_(u.peranan) };
 }
@@ -292,9 +334,9 @@ function kemasPengguna_(r) {
   if (!t) throw new Ralat_('Pengguna tidak dijumpai.');
   const diri = t.emel === admin.emel;
   const sh = jadual_(SH.PENGGUNA);
-  const set = function (lajur, nilai) { sh.getRange(t._row, HDR.Pengguna.indexOf(lajur) + 1).setValue(nilai); };
+  const set = function (lajur, nilai) { tulisSel_(sh, t._row, HDR.Pengguna.indexOf(lajur) + 1, nilai); };
   const tindakan = String(r.tindakan || '');
-  let hasil = {};
+  const hasil = {};
 
   switch (tindakan) {
     case 'lulus':
@@ -303,7 +345,7 @@ function kemasPengguna_(r) {
       break;
     case 'tolak':
       if (t.status !== 'menunggu') throw new Ralat_('Akaun ini tidak menunggu kelulusan.');
-      sh.deleteRow(t._row);
+      padamSatuBaris_(sh, t._row);
       batalSesi_(t.emel);
       break;
     case 'gantung':
@@ -315,6 +357,7 @@ function kemasPengguna_(r) {
     case 'aktifkan':
       if (t.status !== 'digantung') throw new Ralat_('Akaun ini tidak digantung.');
       set('status', 'aktif');
+      resetGagal_(kunciMasuk_(t.emel));
       break;
     case 'jadi_admin':
       if (t.status !== 'aktif') throw new Ralat_('Hanya akaun aktif boleh dijadikan admin.');
@@ -322,18 +365,20 @@ function kemasPengguna_(r) {
       break;
     case 'jadi_ahli':
       if (t.peranan !== 'admin') throw new Ralat_('Pengguna ini bukan admin.');
-      if (diri && bilAdminAktif_() <= 1) throw new Ralat_('Mesti ada sekurang-kurangnya seorang admin.');
+      if (t.status === 'aktif' && bilAdminAktif_() <= 1) throw new Ralat_('Mesti ada sekurang-kurangnya seorang admin.');
       set('peranan', 'ahli');
       break;
     case 'padam':
       if (diri) throw new Ralat_('Anda tidak boleh memadam akaun sendiri.');
-      sh.deleteRow(t._row);
+      padamSatuBaris_(sh, t._row);
       batalSesi_(t.emel);
       break;
     case 'reset_kl': {
+      if (diri) throw new Ralat_('Guna Tetapan > Tukar kata laluan untuk akaun anda sendiri.');
       const sementara = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
       tetapKl_(t, sementara);
       batalSesi_(t.emel);
+      resetGagal_(kunciMasuk_(t.emel));
       hasil.kataLaluanSementara = sementara;
       break;
     }
@@ -350,7 +395,7 @@ function senaraiLog_(r) {
   sahkan_(r, true);
   const semua = baris_(jadual_(SH.LOG));
   const akhir = semua.slice(-40).reverse().map(function (x) {
-    return { masa: String(x.masa), emel: String(x.emel), tindakan: String(x.tindakan), butiran: String(x.butiran) };
+    return { masa: keIso_(x.masa), emel: String(x.emel || ''), tindakan: String(x.tindakan || ''), butiran: String(x.butiran || '') };
   });
   return { ok: true, log: akhir };
 }
@@ -359,11 +404,20 @@ function senaraiLog_(r) {
 /*  Sesi & keselamatan                                                 */
 /* ------------------------------------------------------------------ */
 
+function profilRingkas_(u) {
+  return {
+    nama: String(u.nama || ''),
+    emel: String(u.emel || ''),
+    peranan: String(u.peranan || ''),
+    foto: String(u.foto || '')
+  };
+}
+
 function paket_(u) {
   const admin = u.peranan === 'admin';
   const p = {
     ok: true,
-    pengguna: { nama: u.nama, emel: u.emel, peranan: u.peranan, foto: String(u.foto || '') },
+    pengguna: profilRingkas_(u),
     menu: ambilMenu_(u.peranan)
   };
   if (admin) {
@@ -379,7 +433,7 @@ function sesiBaru_(u) {
   padamBaris_(sh, baris_(sh).filter(function (x) { return Number(x.tamat) < kini; }));
 
   const token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
-  sh.appendRow([sha_(token), u.emel, kini + CONFIG.SESI_HARI * 86400000]);
+  tambahBaris_(sh, [sha_(token), u.emel, kini + CONFIG.SESI_HARI * 86400000]);
   const p = paket_(u);
   p.token = token;
   return p;
@@ -405,10 +459,14 @@ function batalSesi_(emel) {
 
 function tetapKl_(u, kl) {
   const salt = Utilities.getUuid();
-  jadual_(SH.PENGGUNA).getRange(u._row, HDR.Pengguna.indexOf('salt') + 1, 1, 2).setValues([[salt, hashKl_(kl, salt)]]);
+  jadual_(SH.PENGGUNA).getRange(u._row, HDR.Pengguna.indexOf('salt') + 1, 1, 2)
+    .setNumberFormat('@').setValues([[salt, hashKl_(kl, salt)]]);
 }
 
-// Kunci percubaan gagal dikira untuk setiap kunci (emel / "daftar"), bukan global.
+// Kunci percubaan gagal dikira untuk setiap kunci (emel / "daftar").
+function kunciMasuk_(emel) {
+  return 'masuk:' + sha_(String(emel || '').trim().toLowerCase()).slice(0, 20);
+}
 function semakKunci_(kunci) {
   const n = Number(CacheService.getScriptCache().get('g:' + kunci) || 0);
   if (n >= CONFIG.MAX_GAGAL) {
@@ -446,39 +504,93 @@ class Ralat_ extends Error {
   constructor(mesej, kod) { super(mesej); this.kod = kod || ''; }
 }
 
+let SS_CACHE_ = null;
 function ss_() {
-  return CONFIG.SPREADSHEET_ID ? SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
+  if (SS_CACHE_) return SS_CACHE_;
+  const ss = CONFIG.SPREADSHEET_ID
+    ? SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID)
+    : SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Ralat_('Google Sheet tidak ditemui. Tetapkan CONFIG.SPREADSHEET_ID.');
+  SS_CACHE_ = ss;
+  return ss;
 }
 
+const JADUAL_CACHE_ = Object.create(null);
 function jadual_(nama) {
+  if (!JADUAL_CACHE_[nama]) JADUAL_CACHE_[nama] = bukaJadual_(nama);
+  return JADUAL_CACHE_[nama];
+}
+
+function bukaJadual_(nama) {
   const ss = ss_();
+  const h = HDR[nama];
   let sh = ss.getSheetByName(nama);
   if (!sh) {
     sh = ss.insertSheet(nama);
-    const h = HDR[nama];
     // Format teks biasa: elak nilai bermula "=" dijalankan sebagai formula.
     sh.getRange(1, 1, sh.getMaxRows(), h.length).setNumberFormat('@');
     sh.getRange(1, 1, 1, h.length).setValues([h]).setFontWeight('bold').setBackground('#e8f0fe');
     sh.setFrozenRows(1);
-    if (nama === SH.PENGGUNA || nama === SH.SESI) sh.hideSheet();
+    if (nama === SH.PENGGUNA || nama === SH.SESI) { try { sh.hideSheet(); } catch (_) {} }
+    return sh;
+  }
+
+  // Naik taraf automatik jika helaian lama belum mempunyai pengepala lajur baharu (cth: foto).
+  const lastCol = Math.max(sh.getLastColumn(), 1);
+  const semasa = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(function (x) { return String(x || '').trim(); });
+  const perluTambah = h.filter(function (k) { return semasa.indexOf(k) < 0; });
+  if (perluTambah.length) {
+    const mula = sh.getLastColumn() + 1;
+    const akhirCol = mula + perluTambah.length - 1;
+    if (akhirCol > sh.getMaxColumns()) sh.insertColumnsAfter(sh.getMaxColumns(), akhirCol - sh.getMaxColumns());
+    sh.getRange(1, mula, sh.getMaxRows(), perluTambah.length).setNumberFormat('@');
+    sh.getRange(1, mula, 1, perluTambah.length).setValues([perluTambah]).setFontWeight('bold').setBackground('#e8f0fe');
   }
   return sh;
 }
 
+function tulisSel_(sh, row, col, nilai) {
+  sh.getRange(row, col).setNumberFormat('@').setValue(nilai);
+}
+
+function tambahBaris_(sh, row) {
+  const r = sh.getLastRow() + 1;
+  if (r > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 100);
+  sh.getRange(r, 1, 1, row.length).setNumberFormat('@').setValues([row]);
+}
+
 function baris_(sh) {
   const v = sh.getDataRange().getValues();
+  if (!v.length || !v[0] || !v[0].length) return [];
   const h = v.shift();
+  const k0 = String(h[0] || '').trim();
+  if (!k0) return [];
   return v.map(function (r, i) {
     const o = { _row: i + 2 };
     h.forEach(function (k, j) { o[k] = r[j]; });
     return o;
-  }).filter(function (o) { return String(o[h[0]]) !== ''; });
+  }).filter(function (o) { return String(o[k0] == null ? '' : o[k0]) !== ''; });
+}
+
+function padamSatuBaris_(sh, row) {
+  // Elak ralat Sheets jika cuba memadam satu-satunya baris tidak dibekukan.
+  if (sh.getFrozenRows() > 0 && sh.getMaxRows() - sh.getFrozenRows() <= 1) {
+    const cols = Math.max(sh.getLastColumn(), 1);
+    sh.getRange(row, 1, 1, cols).clearContent();
+    return;
+  }
+  sh.deleteRow(row);
 }
 
 // Padam beberapa baris dari bawah ke atas supaya nombor baris kekal sah.
 function padamBaris_(sh, senarai) {
-  senarai.slice().sort(function (a, b) { return b._row - a._row; })
-    .forEach(function (x) { sh.deleteRow(x._row); });
+  const unik = Object.create(null);
+  const barisUnik = [];
+  senarai.forEach(function (x) {
+    if (!unik[x._row]) { unik[x._row] = true; barisUnik.push(x._row); }
+  });
+  barisUnik.sort(function (a, b) { return b - a; })
+    .forEach(function (r) { padamSatuBaris_(sh, r); });
 }
 
 function bilPengguna_() { return baris_(jadual_(SH.PENGGUNA)).length; }
@@ -488,14 +600,20 @@ function bilAdminAktif_() {
 
 function cariPengguna_(emel) {
   emel = String(emel || '').trim().toLowerCase();
+  if (!emel) return null;
   return baris_(jadual_(SH.PENGGUNA)).filter(function (u) { return String(u.emel).toLowerCase() === emel; })[0] || null;
 }
 
 function senaraiRingkas_() {
   return baris_(jadual_(SH.PENGGUNA)).map(function (u) {
     return {
-      nama: String(u.nama), emel: String(u.emel), peranan: String(u.peranan), status: String(u.status),
-      dicipta: String(u.dicipta), loginAkhir: String(u.loginAkhir || ''), foto: String(u.foto || '')
+      nama: String(u.nama || ''),
+      emel: String(u.emel || ''),
+      peranan: String(u.peranan || ''),
+      status: String(u.status || ''),
+      dicipta: keIso_(u.dicipta),
+      loginAkhir: keIso_(u.loginAkhir),
+      foto: String(u.foto || '')
     };
   });
 }
@@ -505,9 +623,17 @@ function ambilMenu_(peranan) {
   return baris_(jadual_(SH.MENU))
     .sort(function (a, b) { return Number(a.susunan) - Number(b.susunan); })
     .map(function (m) {
+      let url = String(m.url || '').trim();
+      if (url && !/^https?:\/\//i.test(url)) {
+        if (!/^[a-z][a-z0-9+.-]*:/i.test(url) && url.indexOf('.') >= 0) url = 'https://' + url;
+        else url = '';
+      }
       return {
-        id: String(m.id), kategori: String(m.kategori || 'Lain-lain'), tajuk: String(m.tajuk),
-        url: String(m.url || ''), ikon: String(m.ikon || '🔗'),
+        id: String(m.id),
+        kategori: String(m.kategori || 'Lain-lain'),
+        tajuk: String(m.tajuk),
+        url: url,
+        ikon: String(m.ikon || '🔗'),
         warna: WARNA.indexOf(m.warna) >= 0 ? m.warna : 'blue',
         akses: m.akses === 'admin' ? 'admin' : 'semua'
       };
@@ -519,15 +645,20 @@ function semaiMenu_() {
   const sh = jadual_(SH.MENU);
   if (baris_(sh).length) return;
   const data = MENU_ASAL.map(function (m, i) { return ['m' + (i + 1), m[0], m[1], '', m[2], m[3], i + 1, m[4]]; });
-  sh.getRange(2, 1, data.length, HDR.Menu.length).setValues(data);
+  if (data.length + 1 > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), data.length + 1 - sh.getMaxRows());
+  sh.getRange(2, 1, data.length, HDR.Menu.length).setNumberFormat('@').setValues(data);
 }
 
 function log_(emel, tindakan, butiran) {
   try {
     const sh = jadual_(SH.LOG);
-    sh.appendRow([new Date().toISOString(), String(emel || ''), tindakan, teks_(butiran, 200)]);
+    tambahBaris_(sh, [new Date().toISOString(), teks_(emel, 120), teks_(tindakan, 40), teks_(butiran, 200)]);
     if (sh.getLastRow() > CONFIG.MAX_LOG + 200) sh.deleteRows(2, 200);
   } catch (err) { console.error(err); }
+}
+
+function keIso_(v) {
+  return v instanceof Date ? v.toISOString() : String(v == null ? '' : v);
 }
 
 function teks_(v, maks) {
@@ -537,11 +668,16 @@ function teks_(v, maks) {
 function urlBersih_(v) {
   let u = String(v == null ? '' : v).trim();
   if (!u) return '';
+  if (/^[a-z][a-z0-9+.-]*:/i.test(u) && !/^https?:\/\//i.test(u)) {
+    throw new Ralat_('URL tidak sah: ' + teks_(u, 40));
+  }
   if (!/^https?:\/\//i.test(u)) {
     if (u.indexOf('.') < 0) throw new Ralat_('URL tidak sah: ' + teks_(u, 40));
     u = 'https://' + u;
   }
-  if (u.length > 2000 || !/^https?:\/\/[^\s]+$/i.test(u)) throw new Ralat_('URL tidak sah: ' + teks_(u, 40));
+  if (u.length > 2000 || !/^https?:\/\/([^\/\s?#@:]+\.)+[^\/\s?#@:]+(:\d+)?([/?#][^\s]*)?$/i.test(u)) {
+    throw new Ralat_('URL tidak sah: ' + teks_(u, 40));
+  }
   return u;
 }
 
@@ -553,8 +689,14 @@ function out_(obj) {
 /*  Fungsi manual (jalankan dari editor Apps Script)                   */
 /* ------------------------------------------------------------------ */
 
-/** Jalankan SEKALI selepas tampal kod: cipta semua sheet & minta kebenaran. */
+/** Jalankan SEKALI selepas tampal kod: cipta/naik taraf semua sheet & minta kebenaran. */
 function setup() {
+  if (/^UBAH-KOD/.test(CONFIG.KOD_ADMIN) || /^UBAH-KOD/.test(CONFIG.KOD_UNIT)) {
+    Logger.log('AMARAN: Sila tukar CONFIG.KOD_ADMIN dan CONFIG.KOD_UNIT sebelum mendaftar.');
+  }
+  if (CONFIG.KOD_ADMIN && CONFIG.KOD_ADMIN === CONFIG.KOD_UNIT) {
+    Logger.log('AMARAN: KOD_ADMIN dan KOD_UNIT sepatutnya berbeza.');
+  }
   jadual_(SH.PENGGUNA);
   jadual_(SH.SESI);
   jadual_(SH.LOG);
@@ -567,17 +709,21 @@ function resetPengguna() {
   [SH.PENGGUNA, SH.SESI].forEach(function (n) {
     const sh = jadual_(n);
     const akhir = sh.getLastRow();
-    if (akhir > 1) sh.deleteRows(2, akhir - 1);
+    if (akhir > 1) sh.getRange(2, 1, akhir - 1, Math.max(sh.getLastColumn(), 1)).clearContent();
   });
+  resetGagal_('daftar');
   Logger.log('Semua akaun & sesi dipadam. Daftar semula dengan KOD_ADMIN.');
 }
 
 /** Admin terkunci keluar? Tukar EMEL di bawah, kemudian Run. Akaun itu dijadikan admin aktif. */
 function pulihAdmin() {
   const EMEL = 'GANTI@emel.com';
+  if (EMEL === 'GANTI@emel.com') { Logger.log('Sila tukar EMEL kepada emel admin yang sebenar terlebih dahulu.'); return; }
   const u = cariPengguna_(EMEL);
   if (!u) { Logger.log('Emel tidak dijumpai dalam sheet Pengguna.'); return; }
   const sh = jadual_(SH.PENGGUNA);
-  sh.getRange(u._row, HDR.Pengguna.indexOf('peranan') + 1, 1, 2).setValues([['admin', 'aktif']]);
+  tulisSel_(sh, u._row, HDR.Pengguna.indexOf('peranan') + 1, 'admin');
+  tulisSel_(sh, u._row, HDR.Pengguna.indexOf('status') + 1, 'aktif');
+  resetGagal_(kunciMasuk_(EMEL));
   Logger.log(EMEL + ' kini admin aktif.');
 }
