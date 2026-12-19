@@ -53,7 +53,7 @@ h1,h2,p{margin:0}
 .ic .dot{position:absolute;top:-4px;right:-4px;width:16px;height:16px;border-radius:50%;
   background:var(--orange);border:2.5px solid var(--card)}
 
-/* ---------- Auth / Setup ---------- */
+/* ---------- Auth ---------- */
 .auth{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;
   padding:calc(var(--sat) + 24px) 20px calc(var(--sab) + 24px)}
 .auth-card{width:100%;max-width:400px;text-align:center}
@@ -210,6 +210,7 @@ h1,h2,p{margin:0}
 .field select{flex:1;min-width:0;border:0;background:transparent;outline:0;padding:13px 0;font-size:17px;color:var(--text);
   -webkit-appearance:none;appearance:none}
 .avatar.sm{width:40px;height:40px;font-size:17px}
+.avatar.hdr{width:56px;height:56px;font-size:24px}
 .avatar.adm{background:linear-gradient(160deg,#ff8a4c,#c81e45)}
 .badge{flex:none;font-size:12px;font-weight:600;padding:3px 9px;border-radius:10px;background:var(--fill);color:var(--sub)}
 .badge.wait{background:rgba(255,149,0,.18);color:var(--orange)}
@@ -243,22 +244,6 @@ h1,h2,p{margin:0}
 <div id="offline" hidden>Luar talian — perubahan akan disegerak kemudian</div>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<!-- ================= SAMBUNGAN BACKEND ================= -->
-<section id="setup" class="auth" hidden>
-  <div class="auth-card">
-    <img class="logo" src="icons/icon-192.png" alt="">
-    <h1>Sambung ke Sheet</h1>
-    <p class="muted">Tampal URL Web App Apps Script anda (berakhir dengan <b>/exec</b>).</p>
-    <form id="f-setup" autocomplete="off">
-      <div class="group"><div class="field">
-        <input id="i-api" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" required>
-      </div></div>
-      <button class="btn" type="submit">Simpan &amp; Teruskan</button>
-      <p class="err" id="setup-err"></p>
-    </form>
-  </div>
-</section>
-
 <!-- ================= LOG MASUK / DAFTAR ================= -->
 <section id="auth" class="auth" hidden>
   <div class="auth-card">
@@ -279,6 +264,11 @@ h1,h2,p{margin:0}
           <button type="button" class="eye" data-eye="l-kl">Tunjuk</button></div>
       </div>
       <button class="btn" type="submit">Log Masuk</button>
+      <div class="field" style="flex:none;width:100%;padding:0 16px">
+        <label style="display:flex;align-items:center;gap:8px;font-size:15px;cursor:pointer">
+          <input type="checkbox" id="l-ingat" style="accent-color:var(--blue)"><span>Ingat saya (tetap log masuk)</span>
+        </label>
+      </div>
     </form>
 
     <form id="f-reg" hidden>
@@ -294,7 +284,6 @@ h1,h2,p{margin:0}
     </form>
 
     <p class="err" id="auth-err" role="alert"></p>
-    <button class="link" id="b-api" type="button">Tukar sambungan backend</button>
   </div>
 </section>
 
@@ -333,7 +322,7 @@ h1,h2,p{margin:0}
    Tampal URL Web App (/exec) di bawah, ATAU biarkan kosong dan
    tampal dalam skrin "Sambung ke Sheet" apabila apl dibuka.
    ============================================================ */
-const DEFAULT_API = '';
+const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbyyESuFAZEGWCQy-PBkllKtlTsACV75zWULTFzSEmUpIUJV7eMCBMect2VIRcoQ2O-g/exec';
 
 /* ---------- Utiliti ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -344,17 +333,26 @@ const ls = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
   del(k) { try { localStorage.removeItem(k); } catch {} }
 };
+const ss = {
+  get(k, d = null) { try { const v = sessionStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k) { try { sessionStorage.removeItem(k); } catch {} }
+};
+function storageSet(k, v) { S.rememberMe ? ls.set(k, v) : ss.set(k, v); }
+function storageGet(k, d = null) { return ls.get(k, d) ?? ss.get(k, d); }
+function storageDel(k) { ls.del(k); ss.del(k); }
 const WARNA = ['blue','green','orange','red','purple','teal','pink','indigo','yellow','gray'];
 const EMOJI = ['⚖️','🛡️','🚨','📣','🧾','🕵️','🚔','🎒','⏰','🕘','✉️','📞','🤝','🗒️','📜','🚶','🏫','🧑‍🏫','🎖️','🏅','📊','📈','📁','📂','🗂️','📅','🗓️','📄','📋','✅','⚠️','🔒','📌','📎','🔗','🖥️','💬','👥','🎯','⭐'];
 
 const S = {
   api: ls.get('pdm_api', DEFAULT_API) || DEFAULT_API,
-  token: ls.get('pdm_token'),
-  user: ls.get('pdm_user'),
-  menu: ls.get('pdm_menu', []),
-  sheetUrl: ls.get('pdm_sheet', ''),
-  recent: ls.get('pdm_recent', []),
-  users: [], menunggu: 0, tab: 'home', q: '', edit: false, pushing: false, again: false, timer: null, installEvt: null
+  token: storageGet('pdm_token'),
+  user: storageGet('pdm_user'),
+  menu: storageGet('pdm_menu', []),
+  sheetUrl: storageGet('pdm_sheet', ''),
+  recent: storageGet('pdm_recent', []),
+  users: [], menunggu: 0, tab: 'home', q: '', edit: false, pushing: false, again: false, timer: null, installEvt: null,
+  rememberMe: false
 };
 
 function toast(msg, ms = 2600) {
@@ -366,7 +364,7 @@ function busy(btn, on, label) {
   if (on) { btn.dataset.l = btn.innerHTML; btn.innerHTML = '<span class="spin"></span>'; btn.disabled = true; }
   else { btn.innerHTML = label || btn.dataset.l || btn.innerHTML; btn.disabled = false; }
 }
-function screen(n) { ['setup', 'auth', 'app'].forEach(x => $('#' + x).hidden = x !== n); window.scrollTo(0, 0); }
+function screen(n) { ['auth', 'app'].forEach(x => $('#' + x).hidden = x !== n); window.scrollTo(0, 0); }
 
 /* ---------- API ---------- */
 async function api(action, data = {}) {
@@ -385,13 +383,13 @@ async function api(action, data = {}) {
 /* ---------- Sesi ---------- */
 function mulaSesi(r) {
   S.token = r.token; S.user = r.pengguna; S.menu = r.menu || []; S.sheetUrl = r.sheetUrl || ''; S.menunggu = r.menunggu || 0;
-  ls.set('pdm_token', S.token); ls.set('pdm_user', S.user); ls.set('pdm_menu', S.menu); ls.set('pdm_sheet', S.sheetUrl);
-  ls.del('pdm_dirty'); S.recent = []; ls.del('pdm_recent');
+  storageSet('pdm_token', S.token); storageSet('pdm_user', S.user); storageSet('pdm_menu', S.menu); storageSet('pdm_sheet', S.sheetUrl);
+  ls.del('pdm_dirty'); S.recent = []; storageDel('pdm_recent');
   bukaApl();
 }
 function keluar(senyap) {
   if (!senyap && S.token) api('log_keluar');
-  ['pdm_token', 'pdm_user', 'pdm_menu', 'pdm_sheet', 'pdm_recent', 'pdm_dirty'].forEach(ls.del);
+  ['pdm_token', 'pdm_user', 'pdm_menu', 'pdm_sheet', 'pdm_recent', 'pdm_dirty'].forEach(storageDel);
   Object.assign(S, { token: null, user: null, menu: [], sheetUrl: '', recent: [], edit: false, users: [], menunggu: 0 });
   closeSheet(); bukaAuth();
   if (senyap) setAuthErr('Sesi tamat. Sila log masuk semula.');
@@ -401,7 +399,7 @@ async function segerak() {
   const r = await api('sesi');
   if (r.ok) {
     S.user = r.pengguna; S.menu = r.menu; S.sheetUrl = r.sheetUrl || ''; S.menunggu = r.menunggu || 0; applyRole();
-    ls.set('pdm_user', S.user); ls.set('pdm_menu', S.menu); ls.set('pdm_sheet', S.sheetUrl);
+    storageSet('pdm_user', S.user); storageSet('pdm_menu', S.menu); storageSet('pdm_sheet', S.sheetUrl);
     renderAll();
   } else if (r.kod === 'SESI_TAMAT') keluar(true);
 }
@@ -431,6 +429,8 @@ $$('.eye').forEach(b => b.addEventListener('click', () => {
 }));
 $('#f-login').addEventListener('submit', async e => {
   e.preventDefault(); setAuthErr(''); const btn = $('button[type=submit]', e.target); busy(btn, true);
+  const remember = $('#l-ingat').checked;
+  S.rememberMe = remember;
   const r = await api('log_masuk', { emel: $('#l-emel').value, katalaluan: $('#l-kl').value });
   busy(btn, false);
   if (r.ok) { $('#l-kl').value = ''; mulaSesi(r); } else setAuthErr(r.ralat);
@@ -445,14 +445,6 @@ $('#f-reg').addEventListener('submit', async e => {
     setAuthErr('Pendaftaran diterima. Akaun anda akan aktif selepas diluluskan admin unit.', true);
   } else if (r.ok) { $('#r-kl').value = ''; $('#r-kod').value = ''; mulaSesi(r); toast('Akaun admin dicipta. Tetapkan pautan unit di Urus Menu.', 4000); }
   else setAuthErr(r.ralat);
-});
-$('#b-api').addEventListener('click', () => { $('#i-api').value = S.api; screen('setup'); });
-$('#f-setup').addEventListener('submit', e => {
-  e.preventDefault(); const v = $('#i-api').value.trim();
-  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(v) && !/^https:\/\/script\.googleusercontent\.com\//.test(v)) {
-    $('#setup-err').textContent = 'URL mesti dari script.google.com dan berakhir dengan /exec'; return;
-  }
-  S.api = v; ls.set('pdm_api', v); $('#setup-err').textContent = ''; S.token ? bukaApl() : bukaAuth();
 });
 
 /* ---------- Navigasi ---------- */
@@ -506,12 +498,19 @@ const newId = () => 'm' + Date.now().toString(36) + Math.random().toString(36).s
 const tileHtml = m => `<button class="tile" data-id="${esc(m.id)}" title="${esc(m.tajuk)}">
   <span class="ic c-${esc(m.warna)}">${esc(m.ikon)}${m.url ? '' : '<i class="dot"></i>'}${m.akses === 'admin' && isAdmin() ? '<i class="lock" title="Admin sahaja">🔒</i>' : ''}</span><span class="lb">${esc(m.tajuk)}</span></button>`;
 
+const avatarHtml = (u) => {
+  const foto = u?.foto || '';
+  const nama = (u?.nama || '?').trim();
+  const initials = nama.charAt(0).toUpperCase();
+  return foto ? `<img src="${esc(foto)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">` : esc(initials);
+};
+
 function renderHome() {
   const q = S.q.trim().toLowerCase();
   const list = q ? S.menu.filter(m => (m.tajuk + ' ' + m.kategori).toLowerCase().includes(q)) : S.menu;
-  const nama = S.user?.nama || 'Cikgu';
+  const u = S.user || {}; const nama = u.nama || 'Cikgu';
   const tarikh = new Date().toLocaleDateString('ms-MY', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  let h = `<header class="head"><div><h1>${selamat()},<br>${esc(nama)}</h1><p class="sub">${esc(tarikh)}</p></div></header>
+  let h = `<header class="head"><div style="display:flex;align-items:center;gap:12px"><div class="avatar hdr">${avatarHtml(u)}</div><div><h1 style="margin:0">${selamat()},<br>${esc(nama)}</h1><p class="sub" style="margin:0">${esc(tarikh)}</p></div></div></header>
     <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="q" type="search" placeholder="Cari pautan" value="${esc(S.q)}" autocomplete="off" enterkeyhint="search"></label>`;
 
@@ -703,7 +702,7 @@ function drawUsers() {
     const [lb, kls] = STAT[u.status] || [u.status, ''];
     const diri = u.emel === S.user?.emel;
     return `<div class="row" data-email="${esc(u.emel)}">
-      <div class="avatar sm ${u.peranan === 'admin' ? 'adm' : ''}">${esc((u.nama || '?').trim().charAt(0).toUpperCase())}</div>
+      <div class="avatar sm${u.peranan === 'admin' ? ' adm' : ''}">${avatarHtml(u)}</div>
       <div class="rt"><b>${esc(u.nama)}${diri ? ' (anda)' : ''}</b><small>${esc(u.emel)}${u.loginAkhir ? ' · ' + esc(tkh(u.loginAkhir)) : ''}</small></div>
       ${u.status === 'menunggu' ? '<button class="pill sm" data-u="lulus">Lulus</button><button class="pill sm red" data-u="tolak">Tolak</button>'
         : `${u.peranan === 'admin' ? '<span class="badge adm">Admin</span>' : ''}${u.status !== 'aktif' ? `<span class="badge ${kls}">${lb}</span>` : ''}${chev}`}
@@ -774,8 +773,10 @@ function renderSettings() {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   $('#v-settings').innerHTML = `
     <header class="head"><div><h1>Tetapan</h1></div></header>
-    <div class="list"><div class="profile"><div class="avatar">${esc((u.nama || '?').trim().charAt(0).toUpperCase())}</div>
-      <div><b>${esc(u.nama || '')}</b><span class="muted" style="font-size:15px">${esc(u.emel || '')}</span><span class="badge ${u.peranan === 'admin' ? 'adm' : ''}" style="display:inline-block;margin-top:5px">${u.peranan === 'admin' ? 'Admin · Ketua Unit' : 'Ahli unit'}</span></div></div></div>
+    <div class="list"><div class="profile"><div class="avatar">${avatarHtml(u)}</div><div><b>${esc(u.nama || '')}</b><span class="muted" style="font-size:15px">${esc(u.emel || '')}</span><span class="badge ${u.peranan === 'admin' ? 'adm' : ''}" style="display:inline-block;margin-top:5px">${u.peranan === 'admin' ? 'Admin · Ketua Unit' : 'Ahli unit'}</span></div></div>
+      <div class="list">
+      <button class="row" data-s="foto"><div class="rt"><b>Foto Profil</b><small>Muat naik atau tangkap foto profil anda</small></div>${chev}</button>
+    </div>
 
     <div class="sec-title">Akaun</div>
     <div class="list">
@@ -804,8 +805,9 @@ $('#v-settings').addEventListener('click', async e => {
   const a = b.dataset.s;
   if (a === 'out') { if (await confirmBox('Log keluar daripada peranti ini?', 'Log Keluar')) keluar(); }
   else if (a === 'sync') { toast('Menyegerak…', 1200); const r = await api('sesi'); if (r.ok) { S.menu = r.menu; S.user = r.pengguna; S.sheetUrl = r.sheetUrl || ''; S.menunggu = r.menunggu || 0; applyRole(); ls.set('pdm_menu', S.menu); ls.set('pdm_user', S.user); renderAll(); toast('Berjaya disegerak'); } else if (r.kod === 'SESI_TAMAT') keluar(true); else toast(r.ralat); }
-  else if (a === 'api') { $('#i-api').value = S.api; screen('setup'); }
+  else if (a === 'api') { screen('auth'); }
   else if (a === 'install') { S.installEvt.prompt(); S.installEvt = null; }
+  else if (a === 'foto') editFoto();
   else if (a === 'nama') editNama();
   else if (a === 'kl') editKl();
 });
@@ -836,6 +838,73 @@ function editKl() {
   });
 }
 
+function editFoto() {
+  openSheet(`<div class="sh-head"><button id="x" type="button">Batal</button><h2>Foto Profil</h2><button id="simpan" class="b" type="button">Simpan</button></div>
+    <div class="group">
+      <div class="field"><label for="foto">Pilih Fail</label><input type="file" id="foto" accept="image/*"></div>
+      <div class="field"><label for="kamera">Kamera</label><button type="button" id="kamera-btn" style="width:100%;padding:12px;background:var(--fill);border-radius:10px;font-weight:600">Mula Tangkap</button></div>
+    </div>
+    <div class="group" style="margin-top:16px"><div class="ic lg" id="photo-preview" style="background:#fff;box-shadow:none"></div></div>
+    <p class="err" id="e-err"></p>`, b => {
+    const fotoInput = $('#foto', b);
+    const kameraBtn = $('#kamera-btn', b);
+    const photoPreview = $('#photo-preview', b);
+    const simpanBtn = $('#simpan', b);
+    const err = $('#e-err', b);
+    let stream = null;
+    let dataUrl = null;
+
+    fotoInput.addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        dataUrl = reader.result;
+        photoPreview.style.backgroundImage = 'url(' + dataUrl + ')';
+      };
+      reader.readAsDataURL(file);
+    });
+
+    kameraBtn.addEventListener('click', async () => {
+      if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; photoPreview.innerHTML = ''; kameraBtn.textContent = 'Mula Tangkap'; return; }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        const video = document.createElement('video');
+        video.srcObject = stream;
+        video.play();
+        photoPreview.innerHTML = '';
+        photoPreview.appendChild(video);
+        kameraBtn.textContent = 'Tangkap';
+        video.onloadedmetadata = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(video, 0, 0);
+          dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          photoPreview.innerHTML = '';
+          photoPreview.style.backgroundImage = 'url(' + dataUrl + ')';
+          stream.getTracks().forEach(t => t.stop());
+          stream = null;
+          kameraBtn.textContent = 'Mula Tangkap';
+        };
+      } catch { toast('Tiada akses ke kamera'); }
+    });
+
+    simpanBtn.onclick = async () => {
+      if (!dataUrl) { err.textContent = 'Sila pilih atau tangkap foto terlebih dahulu.'; return; }
+      simpanBtn.disabled = true;
+      const r = await api('foto_profil', { foto: dataUrl });
+      simpanBtn.disabled = false;
+      if (r.ok) { S.user = r.pengguna; storageSet('pdm_user', S.user); renderAll(); closeSheet(); toast('Foto profil dikemas kini'); }
+      else err.textContent = r.ralat || 'Gagal';
+    };
+
+    $('#x', b).onclick = () => { if (stream) stream.getTracks().forEach(t => t.stop()); closeSheet(); };
+    setTimeout(() => fotoInput.focus(), 350);
+  });
+}
+
 /* ---------- Luar talian, pasang, SW ---------- */
 const lt = () => { $('#offline').hidden = navigator.onLine; };
 addEventListener('online', () => { lt(); if (S.token) segerak(); });
@@ -847,7 +916,7 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 /* ---------- Mula ---------- */
 (function boot() {
   lt();
-  if (!S.api) { screen('setup'); return; }
+  if (!S.api) { screen('auth'); return; }
   if (S.token && S.user) { bukaApl(); if (navigator.onLine) segerak(); }
   else bukaAuth();
 })();

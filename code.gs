@@ -43,7 +43,7 @@ const CONFIG = {
 
 const SH = { PENGGUNA: 'Pengguna', MENU: 'Menu', SESI: 'Sesi', LOG: 'Log' };
 const HDR = {
-  Pengguna: ['id', 'nama', 'emel', 'salt', 'hash', 'peranan', 'status', 'dicipta', 'loginAkhir'],
+  Pengguna: ['id', 'nama', 'emel', 'salt', 'hash', 'peranan', 'status', 'dicipta', 'loginAkhir', 'foto'],
   Menu: ['id', 'kategori', 'tajuk', 'url', 'ikon', 'warna', 'susunan', 'akses'],
   Sesi: ['tokenHash', 'emel', 'tamat'],
   Log: ['masa', 'emel', 'tindakan', 'butiran']
@@ -101,6 +101,7 @@ function doPost(e) {
       simpan_menu: simpanMenu_,
       kemas_profil: kemasProfil_,
       tukar_katalaluan: tukarKataLaluan_,
+      foto_profil: fotoProfil_,
       senarai_pengguna: senaraiPengguna_,
       kemas_pengguna: kemasPengguna_,
       senarai_log: senaraiLog_
@@ -227,6 +228,17 @@ function tukarKataLaluan_(r) {
   return { ok: true };
 }
 
+function fotoProfil_(r) {
+  const u = sahkan_(r);
+  const foto = String(r.foto || '');
+  if (foto && !/^data:image\/(png|jpeg|webp);base64,/.test(foto)) {
+    throw new Ralat_('Format foto tidak sah.');
+  }
+  const sh = jadual_(SH.PENGGUNA);
+  sh.getRange(u._row, HDR.Pengguna.indexOf('foto') + 1).setValue(foto);
+  return { ok: true, pengguna: { nama: u.nama, emel: u.emel, peranan: u.peranan, foto: foto } };
+}
+
 /* ------------------------------------------------------------------ */
 /*  Tindakan menu (admin sahaja untuk menulis)                         */
 /* ------------------------------------------------------------------ */
@@ -351,7 +363,7 @@ function paket_(u) {
   const admin = u.peranan === 'admin';
   const p = {
     ok: true,
-    pengguna: { nama: u.nama, emel: u.emel, peranan: u.peranan },
+    pengguna: { nama: u.nama, emel: u.emel, peranan: u.peranan, foto: String(u.foto || '') },
     menu: ambilMenu_(u.peranan)
   };
   if (admin) {
@@ -483,7 +495,7 @@ function senaraiRingkas_() {
   return baris_(jadual_(SH.PENGGUNA)).map(function (u) {
     return {
       nama: String(u.nama), emel: String(u.emel), peranan: String(u.peranan), status: String(u.status),
-      dicipta: String(u.dicipta), loginAkhir: String(u.loginAkhir || '')
+      dicipta: String(u.dicipta), loginAkhir: String(u.loginAkhir || ''), foto: String(u.foto || '')
     };
   });
 }
