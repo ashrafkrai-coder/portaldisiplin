@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Portal Disiplin – SMK Taman Medan</title>
+<meta name="description" content="Portal pautan Unit Disiplin SMK Taman Medan">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Portal Disiplin">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+
+<style>
+:root{
+  --bg:#f2f2f7; --card:#ffffff; --text:#000; --sub:#6c6c70; --sep:rgba(60,60,67,.18);
+  --blue:#007aff; --red:#ff3b30; --orange:#ff9500; --fill:rgba(120,120,128,.12);
+  --glass:rgba(249,249,249,.80); --shadow:0 1px 2px rgba(0,0,0,.04);
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Segoe UI",Roboto,system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#000; --card:#1c1c1e; --text:#fff; --sub:#98989f; --sep:rgba(84,84,88,.6);
+    --blue:#0a84ff; --red:#ff453a; --orange:#ff9f0a; --fill:rgba(120,120,128,.26);
+    --glass:rgba(30,30,32,.80); --shadow:none}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:400 17px/1.35 var(--font);
+  -webkit-font-smoothing:antialiased;min-height:100vh;min-height:100dvh;overflow-x:hidden}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+input{font:inherit;color:var(--text)}
+h1,h2,p{margin:0}
+.muted{color:var(--sub)}
+
+/* ---------- Warna ikon ---------- */
+.c-blue{--g1:#5ac8fa;--g2:#007aff}.c-green{--g1:#7ee08a;--g2:#25b247}
+.c-orange{--g1:#ffbd4a;--g2:#ff7a00}.c-red{--g1:#ff8a80;--g2:#ff3b30}
+.c-purple{--g1:#cf94f5;--g2:#8e44e0}.c-teal{--g1:#74e6da;--g2:#0fa8a0}
+.c-pink{--g1:#ff94b6;--g2:#ff2d6f}.c-indigo{--g1:#8f91ff;--g2:#4b4acf}
+.c-yellow{--g1:#ffe36e;--g2:#ffb800}.c-gray{--g1:#aeaeb8;--g2:#6e6e78}
+.ic{position:relative;display:grid;place-items:center;flex:none;width:62px;height:62px;border-radius:14px;
+  background:linear-gradient(160deg,var(--g1),var(--g2));font-size:30px;line-height:1;
+  box-shadow:0 2px 6px rgba(0,0,0,.14),inset 0 0 0 .5px rgba(255,255,255,.25);transition:transform .15s}
+.ic.sm{width:36px;height:36px;border-radius:9px;font-size:19px}
+.ic.lg{width:84px;height:84px;border-radius:19px;font-size:42px}
+.ic .dot{position:absolute;top:-4px;right:-4px;width:16px;height:16px;border-radius:50%;
+  background:var(--orange);border:2.5px solid var(--card)}
+
+/* ---------- Auth / Setup ---------- */
+.auth{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;
+  padding:calc(var(--sat) + 24px) 20px calc(var(--sab) + 24px)}
+.auth-card{width:100%;max-width:400px;text-align:center}
+.auth-card img.logo{width:84px;height:84px;border-radius:19px;box-shadow:0 6px 18px rgba(0,122,255,.3);margin-bottom:14px}
+.auth-card h1{font-size:30px;font-weight:700;letter-spacing:-.4px}
+.auth-card>p.muted{margin:4px 0 22px;font-size:15px}
+.seg{position:relative;display:grid;grid-template-columns:1fr 1fr;background:var(--fill);border-radius:9px;padding:2px;margin-bottom:16px}
+.seg button{position:relative;z-index:1;height:32px;font-size:14px;font-weight:600;border-radius:7px}
+.seg .thumb{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);background:var(--card);
+  border-radius:7px;box-shadow:0 2px 6px rgba(0,0,0,.12);transition:transform .25s cubic-bezier(.3,.8,.3,1)}
+.seg[data-m=reg] .thumb{transform:translateX(100%)}
+.group{background:var(--card);border-radius:12px;overflow:hidden;text-align:left;box-shadow:var(--shadow)}
+.group>*+*{border-top:.5px solid var(--sep)}
+.field{display:flex;align-items:center;gap:10px;padding:0 16px;min-height:48px}
+.field label{flex:none;width:92px;font-size:16px}
+.field input{flex:1;min-width:0;border:0;background:transparent;outline:0;padding:13px 0;font-size:17px}
+.field input::placeholder{color:#a0a0a6}
+.field .eye{font-size:13px;color:var(--blue);font-weight:500;padding:6px 0 6px 8px}
+.btn{display:block;width:100%;height:50px;margin-top:16px;border-radius:14px;background:var(--blue);color:#fff;
+  font-size:17px;font-weight:600;transition:opacity .15s,transform .1s}
+.btn:active{transform:scale(.98);opacity:.85}
+.btn:disabled{opacity:.5}
+.btn.ghost{background:var(--fill);color:var(--blue)}
+.link{margin-top:18px;color:var(--blue);font-size:15px}
+.err{min-height:20px;margin-top:12px;color:var(--red);font-size:14px}
+.hint{margin:8px 16px 0;font-size:13px;color:var(--sub);text-align:left}
+
+/* ---------- Shell apl ---------- */
+#app{min-height:100vh;min-height:100dvh}
+.view{max-width:980px;margin:0 auto;padding:0 16px calc(var(--sab) + 110px)}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;
+  padding:calc(var(--sat) + 22px) 4px 10px}
+.head h1{font-size:34px;font-weight:700;letter-spacing:-.6px;line-height:1.1}
+.head .sub{font-size:15px;color:var(--sub);margin-top:4px}
+.head .acts{display:flex;gap:6px;flex:none}
+.pill{height:34px;min-width:34px;padding:0 14px;border-radius:17px;background:var(--fill);color:var(--blue);
+  font-size:16px;font-weight:600;display:inline-grid;place-items:center}
+.pill.plus{font-size:22px;font-weight:400;padding:0;width:34px}
+
+.search{position:relative;margin:6px 0 18px}
+.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--sub)}
+.search input{width:100%;height:38px;border:0;border-radius:10px;background:var(--fill);padding:0 12px 0 34px;
+  font-size:17px;outline:0}
+.search input::placeholder{color:var(--sub)}
+
+.sec-title{font-size:13px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:var(--sub);margin:22px 16px 7px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:20px 4px;padding:18px 8px;background:var(--card);
+  border-radius:18px;box-shadow:var(--shadow)}
+.tile{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;padding:0 2px}
+.tile:active .ic{transform:scale(.9)}
+.tile .lb{font-size:12px;line-height:1.2;text-align:center;font-weight:500;max-width:100%;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.empty{padding:60px 24px;text-align:center;color:var(--sub)}
+.empty .big{font-size:52px;margin-bottom:8px}
+.empty b{display:block;color:var(--text);font-size:19px;margin-bottom:4px}
+
+/* ---------- Senarai (Urus & Tetapan) ---------- */
+.list{background:var(--card);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+.list>*+*{border-top:.5px solid var(--sep)}
+.row{display:flex;align-items:center;gap:12px;width:100%;padding:9px 14px;text-align:left;min-height:56px}
+.row:active{background:var(--fill)}
+.row .rt{flex:1;min-width:0}
+.row .rt b{display:block;font-weight:500;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .rt small{display:block;font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .val{color:var(--sub);font-size:16px;max-width:55%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .chev{flex:none;width:8px;height:14px;color:#c4c4c7}
+.row.danger{color:var(--red);justify-content:center;font-weight:500}
+.rbtn{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--fill);font-size:13px;color:var(--blue)}
+.rbtn.del{background:var(--red);color:#fff;font-size:20px;line-height:1;font-weight:700}
+.rbtn:disabled{opacity:.3}
+.profile{display:flex;align-items:center;gap:14px;padding:14px}
+.avatar{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:600;color:#fff;
+  background:linear-gradient(160deg,#a7a7b0,#6e6e78);flex:none}
+.profile b{font-size:20px;font-weight:600;display:block}
+.note{margin:8px 16px 0;font-size:13px;color:var(--sub)}
+
+/* ---------- Bar tab (mobil) / Sidebar (desktop) ---------- */
+.tabbar{position:fixed;z-index:20;left:0;right:0;bottom:0;display:flex;justify-content:space-around;
+  padding:7px 8px calc(var(--sab) + 6px);background:var(--glass);
+  -webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);
+  border-top:.5px solid var(--sep)}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:500;color:var(--sub);padding:2px 0}
+.tabbar svg{width:26px;height:26px}
+.tabbar button.on{color:var(--blue)}
+.brand{display:none}
+
+@media (min-width:900px){
+  #app{padding-left:250px}
+  .tabbar{top:0;right:auto;width:250px;flex-direction:column;justify-content:flex-start;gap:4px;
+    padding:calc(var(--sat) + 22px) 12px 16px;border-top:0;border-right:.5px solid var(--sep)}
+  .brand{display:flex;align-items:center;gap:10px;padding:0 8px 18px}
+  .brand img{width:38px;height:38px;border-radius:9px}
+  .brand b{font-size:17px;line-height:1.15;display:block}
+  .brand small{color:var(--sub);font-size:12px}
+  .tabbar button{flex:none;flex-direction:row;gap:12px;font-size:16px;padding:9px 12px;border-radius:10px}
+  .tabbar button.on{background:var(--fill)}
+  .tabbar svg{width:22px;height:22px}
+  .view{padding:0 32px 60px}
+  .head{padding-top:40px}
+  .tiles{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:26px 8px;padding:24px 14px}
+  .ic{width:72px;height:72px;border-radius:16px;font-size:34px}
+  .ic.sm{width:36px;height:36px;border-radius:9px;font-size:19px}
+  .ic.lg{width:84px;height:84px;border-radius:19px;font-size:42px}
+  .tile .lb{font-size:13px}
+  .tile:hover .ic{transform:translateY(-3px)}
+  .row:hover{background:var(--fill)}
+}
+@media (min-width:600px) and (max-width:899px){
+  .tiles{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}
+}
+
+/* ---------- Sheet / dialog ---------- */
+.overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;
+  background:rgba(0,0,0,0);transition:background .25s}
+.overlay.show{background:rgba(0,0,0,.4)}
+.sheet{width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;background:var(--bg);
+  border-radius:20px 20px 0 0;padding:6px 16px calc(var(--sab) + 18px);transform:translateY(100%);
+  transition:transform .3s cubic-bezier(.3,.8,.3,1)}
+.overlay.show .sheet{transform:none}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--sep);margin:6px auto 10px}
+.sh-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;min-height:34px}
+.sh-head h2{font-size:17px;font-weight:600;position:absolute;left:0;right:0;text-align:center;pointer-events:none}
+.sh-head{position:relative}
+.sh-head button{position:relative;z-index:1;color:var(--blue);font-size:17px}
+.sh-head button.b{font-weight:600}
+.sh-prev{display:grid;place-items:center;margin:2px 0 16px}
+.sw{display:flex;flex-wrap:wrap;gap:10px;padding:12px 16px}
+.sw button{width:30px;height:30px;border-radius:50%;background:linear-gradient(160deg,var(--g1),var(--g2));
+  box-shadow:0 0 0 2px var(--card)}
+.sw button.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--blue)}
+.emo{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:8px 10px}
+.emo button{font-size:24px;height:40px;border-radius:9px}
+.emo button.on{background:var(--fill);box-shadow:inset 0 0 0 1.5px var(--blue)}
+.lbl{margin:16px 16px 6px;font-size:13px;color:var(--sub);text-transform:uppercase;letter-spacing:.3px}
+.as{padding-top:6px;text-align:center}
+.as p{padding:10px 16px 14px;color:var(--sub);font-size:14px}
+.as-b{display:block;width:100%;height:56px;margin-top:8px;border-radius:14px;background:var(--card);font-size:19px;color:var(--blue)}
+.as-b.danger{color:var(--red)}
+.as-b.cancel{font-weight:600}
+@media (min-width:700px){
+  .overlay{align-items:center}
+  .sheet{border-radius:20px;padding-bottom:20px;transform:scale(.96);opacity:0;transition:transform .2s,opacity .2s}
+  .overlay.show .sheet{transform:none;opacity:1}
+  .grab{display:none}
+}
+
+/* ---------- Pelbagai pengguna ---------- */
+.tabbar button{position:relative}
+.tdot{position:absolute;top:0;left:calc(50% + 9px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--red);
+  color:#fff;font-size:10px;font-weight:700;font-style:normal;display:grid;place-items:center;line-height:1}
+@media (min-width:900px){.tdot{top:50%;left:auto;right:12px;margin-top:-8px}}
+.ic .lock{position:absolute;bottom:-5px;right:-5px;width:21px;height:21px;border-radius:50%;background:var(--card);
+  display:grid;place-items:center;font-size:11px;font-style:normal;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.field select{flex:1;min-width:0;border:0;background:transparent;outline:0;padding:13px 0;font-size:17px;color:var(--text);
+  -webkit-appearance:none;appearance:none}
+.avatar.sm{width:40px;height:40px;font-size:17px}
+.avatar.adm{background:linear-gradient(160deg,#ff8a4c,#c81e45)}
+.badge{flex:none;font-size:12px;font-weight:600;padding:3px 9px;border-radius:10px;background:var(--fill);color:var(--sub)}
+.badge.wait{background:rgba(255,149,0,.18);color:var(--orange)}
+.badge.off{background:rgba(255,59,48,.14);color:var(--red)}
+.badge.adm{background:rgba(0,122,255,.14);color:var(--blue)}
+.pill.sm{height:30px;font-size:14px;padding:0 12px}
+.pill.red{color:var(--red)}
+.err.ok{color:#28a745}
+.logrow{padding:9px 14px;font-size:14px}
+.logrow b{font-weight:600}
+.logrow small{display:block;color:var(--sub);font-size:12px}
+.pw{font:600 22px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:1px;text-align:center;padding:16px;user-select:all;-webkit-user-select:all}
+.dkspin{display:inline-block;width:22px;height:22px;border-radius:50%;border:3px solid var(--fill);border-top-color:var(--blue);animation:sp .7s linear infinite}
+
+/* ---------- Toast & luar talian ---------- */
+#toast{position:fixed;z-index:80;left:50%;top:calc(var(--sat) + 12px);transform:translate(-50%,-140%);
+  max-width:calc(100% - 32px);padding:11px 18px;border-radius:22px;font-size:15px;font-weight:500;color:#fff;
+  background:rgba(40,40,44,.94);box-shadow:0 8px 24px rgba(0,0,0,.25);transition:transform .35s cubic-bezier(.3,.8,.3,1),opacity .25s;
+  text-align:center;opacity:0;visibility:hidden;pointer-events:none}
+#toast.show{transform:translate(-50%,0);opacity:1;visibility:visible}
+#offline{position:fixed;z-index:70;left:0;right:0;top:0;padding:calc(var(--sat) + 4px) 12px 5px;text-align:center;
+  font-size:12.5px;font-weight:500;background:var(--orange);color:#fff}
+.spin{display:inline-block;width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.4);
+  border-top-color:#fff;animation:sp .7s linear infinite;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<noscript><p style="padding:24px">Apl ini memerlukan JavaScript.</p></noscript>
+<div id="offline" hidden>Luar talian — perubahan akan disegerak kemudian</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- ================= SAMBUNGAN BACKEND ================= -->
+<section id="setup" class="auth" hidden>
+  <div class="auth-card">
+    <img class="logo" src="icons/icon-192.png" alt="">
+    <h1>Sambung ke Sheet</h1>
+    <p class="muted">Tampal URL Web App Apps Script anda (berakhir dengan <b>/exec</b>).</p>
+    <form id="f-setup" autocomplete="off">
+      <div class="group"><div class="field">
+        <input id="i-api" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" required>
+      </div></div>
+      <button class="btn" type="submit">Simpan &amp; Teruskan</button>
+      <p class="err" id="setup-err"></p>
+    </form>
+  </div>
+</section>
+
+<!-- ================= LOG MASUK / DAFTAR ================= -->
+<section id="auth" class="auth" hidden>
+  <div class="auth-card">
+    <img class="logo" src="icons/icon-192.png" alt="Portal Disiplin">
+    <h1>Portal Disiplin</h1>
+    <p class="muted">Unit Disiplin · SMK Taman Medan</p>
+
+    <div class="seg" id="seg" data-m="login">
+      <span class="thumb"></span>
+      <button type="button" data-m="login">Log Masuk</button>
+      <button type="button" data-m="reg">Daftar</button>
+    </div>
+
+    <form id="f-login">
+      <div class="group">
+        <div class="field"><input id="l-emel" type="email" autocomplete="username" placeholder="Emel" required></div>
+        <div class="field"><input id="l-kl" type="password" autocomplete="current-password" placeholder="Kata laluan" required>
+          <button type="button" class="eye" data-eye="l-kl">Tunjuk</button></div>
+      </div>
+      <button class="btn" type="submit">Log Masuk</button>
+    </form>
+
+    <form id="f-reg" hidden>
+      <div class="group">
+        <div class="field"><input id="r-nama" type="text" autocomplete="name" placeholder="Nama paparan (cth: Cikgu Aina)" required maxlength="60"></div>
+        <div class="field"><input id="r-emel" type="email" autocomplete="username" placeholder="Emel" required></div>
+        <div class="field"><input id="r-kl" type="password" autocomplete="new-password" placeholder="Kata laluan (min. 8 aksara)" minlength="8" required>
+          <button type="button" class="eye" data-eye="r-kl">Tunjuk</button></div>
+        <div class="field"><input id="r-kod" type="password" autocomplete="off" placeholder="Kod pendaftaran" required></div>
+      </div>
+      <p class="hint" id="r-hint"></p>
+      <button class="btn" type="submit">Cipta Akaun</button>
+    </form>
+
+    <p class="err" id="auth-err" role="alert"></p>
+    <button class="link" id="b-api" type="button">Tukar sambungan backend</button>
+  </div>
+</section>
+
+<!-- ================= APLIKASI ================= -->
+<div id="app" hidden>
+  <nav class="tabbar" aria-label="Navigasi utama">
+    <div class="brand"><img src="icons/icon-192.png" alt=""><div><b>Portal Disiplin</b><small>Unit Disiplin</small></div></div>
+    <button data-tab="home" class="on">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>
+      Utama</button>
+    <button data-tab="manage" id="tab-manage" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+      Urus Menu</button>
+    <button data-tab="users" id="tab-users" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.2c2.6-.2 4.5 1.6 4.5 4.3"/></svg>
+      Pengguna<i class="tdot" hidden></i></button>
+    <button data-tab="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      Tetapan</button>
+  </nav>
+
+  <main>
+    <section id="v-home" class="view"></section>
+    <section id="v-manage" class="view" hidden></section>
+    <section id="v-users" class="view" hidden></section>
+    <section id="v-settings" class="view" hidden></section>
+  </main>
+</div>
+
+<!-- Sheet / dialog -->
+<div id="sheet" class="overlay" hidden><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheet-body"></div></div></div>
+
+<script>
+/* ============================================================
+   PORTAL GURU – SMK TAMAN MEDAN
+   Tampal URL Web App (/exec) di bawah, ATAU biarkan kosong dan
+   tampal dalam skrin "Sambung ke Sheet" apabila apl dibuka.
+   ============================================================ */
+const DEFAULT_API = '';
+
+/* ---------- Utiliti ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls = {
+  get(k, d = null) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} }
+};
+const WARNA = ['blue','green','orange','red','purple','teal','pink','indigo','yellow','gray'];
+const EMOJI = ['⚖️','🛡️','🚨','📣','🧾','🕵️','🚔','🎒','⏰','🕘','✉️','📞','🤝','🗒️','📜','🚶','🏫','🧑‍🏫','🎖️','🏅','📊','📈','📁','📂','🗂️','📅','🗓️','📄','📋','✅','⚠️','🔒','📌','📎','🔗','🖥️','💬','👥','🎯','⭐'];
+
+const S = {
+  api: ls.get('pdm_api', DEFAULT_API) || DEFAULT_API,
+  token: ls.get('pdm_token'),
+  user: ls.get('pdm_user'),
+  menu: ls.get('pdm_menu', []),
+  sheetUrl: ls.get('pdm_sheet', ''),
+  recent: ls.get('pdm_recent', []),
+  users: [], menunggu: 0, tab: 'home', q: '', edit: false, pushing: false, again: false, timer: null, installEvt: null
+};
+
+function toast(msg, ms = 2600) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), ms);
+}
+function busy(btn, on, label) {
+  if (!btn) return;
+  if (on) { btn.dataset.l = btn.innerHTML; btn.innerHTML = '<span class="spin"></span>'; btn.disabled = true; }
+  else { btn.innerHTML = label || btn.dataset.l || btn.innerHTML; btn.disabled = false; }
+}
+function screen(n) { ['setup', 'auth', 'app'].forEach(x => $('#' + x).hidden = x !== n); window.scrollTo(0, 0); }
+
+/* ---------- API ---------- */
+async function api(action, data = {}) {
+  if (!S.api) return { ok: false, ralat: 'Backend belum disambung.', net: true };
+  const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 30000);
+  try {
+    // text/plain mengelak preflight CORS pada Apps Script
+    const r = await fetch(S.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action, token: S.token, ...data }), signal: ctl.signal, redirect: 'follow' });
+    return await r.json();
+  } catch (e) {
+    return { ok: false, ralat: 'Tiada sambungan ke pelayan.', net: true };
+  } finally { clearTimeout(to); }
+}
+
+/* ---------- Sesi ---------- */
+function mulaSesi(r) {
+  S.token = r.token; S.user = r.pengguna; S.menu = r.menu || []; S.sheetUrl = r.sheetUrl || ''; S.menunggu = r.menunggu || 0;
+  ls.set('pdm_token', S.token); ls.set('pdm_user', S.user); ls.set('pdm_menu', S.menu); ls.set('pdm_sheet', S.sheetUrl);
+  ls.del('pdm_dirty'); S.recent = []; ls.del('pdm_recent');
+  bukaApl();
+}
+function keluar(senyap) {
+  if (!senyap && S.token) api('log_keluar');
+  ['pdm_token', 'pdm_user', 'pdm_menu', 'pdm_sheet', 'pdm_recent', 'pdm_dirty'].forEach(ls.del);
+  Object.assign(S, { token: null, user: null, menu: [], sheetUrl: '', recent: [], edit: false, users: [], menunggu: 0 });
+  closeSheet(); bukaAuth();
+  if (senyap) setAuthErr('Sesi tamat. Sila log masuk semula.');
+}
+async function segerak() {
+  if (ls.get('pdm_dirty')) { await pushMenu(); return; }
+  const r = await api('sesi');
+  if (r.ok) {
+    S.user = r.pengguna; S.menu = r.menu; S.sheetUrl = r.sheetUrl || ''; S.menunggu = r.menunggu || 0; applyRole();
+    ls.set('pdm_user', S.user); ls.set('pdm_menu', S.menu); ls.set('pdm_sheet', S.sheetUrl);
+    renderAll();
+  } else if (r.kod === 'SESI_TAMAT') keluar(true);
+}
+
+/* ---------- Auth UI ---------- */
+function setAuthErr(m, ok) { const e = $('#auth-err'); e.textContent = m || ''; e.classList.toggle('ok', !!ok); }
+function setMode(m, simpanMesej) {
+  $('#seg').dataset.m = m;
+  $('#f-login').hidden = m !== 'login'; $('#f-reg').hidden = m !== 'reg'; if (!simpanMesej) setAuthErr('');
+}
+async function bukaAuth() {
+  screen('auth'); setMode('login');
+  const r = await api('status');
+  if (r.ok) {
+    $('#seg').hidden = false;
+    $('#r-hint').textContent = r.adaDaftar
+      ? 'Gunakan kod pendaftaran unit daripada admin. Akaun anda aktif selepas diluluskan admin.'
+      : 'Akaun pertama menjadi Admin (Ketua Unit). Gunakan KOD_ADMIN yang ditetapkan dalam code.gs.';
+    $('#r-kod').placeholder = r.adaDaftar ? 'Kod pendaftaran unit' : 'Kod admin (akaun pertama)';
+    setMode(r.adaDaftar ? 'login' : 'reg', true);
+  } else if (r.net) setAuthErr('Tiada sambungan. Semak internet / URL backend.');
+}
+$('#seg').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b && b.tagName === 'BUTTON') setMode(b.dataset.m); });
+$$('.eye').forEach(b => b.addEventListener('click', () => {
+  const i = $('#' + b.dataset.eye); const show = i.type === 'password';
+  i.type = show ? 'text' : 'password'; b.textContent = show ? 'Sembunyi' : 'Tunjuk';
+}));
+$('#f-login').addEventListener('submit', async e => {
+  e.preventDefault(); setAuthErr(''); const btn = $('button[type=submit]', e.target); busy(btn, true);
+  const r = await api('log_masuk', { emel: $('#l-emel').value, katalaluan: $('#l-kl').value });
+  busy(btn, false);
+  if (r.ok) { $('#l-kl').value = ''; mulaSesi(r); } else setAuthErr(r.ralat);
+});
+$('#f-reg').addEventListener('submit', async e => {
+  e.preventDefault(); setAuthErr(''); const btn = $('button[type=submit]', e.target); busy(btn, true);
+  const r = await api('daftar', { nama: $('#r-nama').value, emel: $('#r-emel').value, katalaluan: $('#r-kl').value, kod: $('#r-kod').value });
+  busy(btn, false);
+  if (r.ok && r.menunggu) {
+    ['r-nama', 'r-kl', 'r-kod'].forEach(i => $('#' + i).value = '');
+    $('#l-emel').value = $('#r-emel').value; setMode('login');
+    setAuthErr('Pendaftaran diterima. Akaun anda akan aktif selepas diluluskan admin unit.', true);
+  } else if (r.ok) { $('#r-kl').value = ''; $('#r-kod').value = ''; mulaSesi(r); toast('Akaun admin dicipta. Tetapkan pautan unit di Urus Menu.', 4000); }
+  else setAuthErr(r.ralat);
+});
+$('#b-api').addEventListener('click', () => { $('#i-api').value = S.api; screen('setup'); });
+$('#f-setup').addEventListener('submit', e => {
+  e.preventDefault(); const v = $('#i-api').value.trim();
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(v) && !/^https:\/\/script\.googleusercontent\.com\//.test(v)) {
+    $('#setup-err').textContent = 'URL mesti dari script.google.com dan berakhir dengan /exec'; return;
+  }
+  S.api = v; ls.set('pdm_api', v); $('#setup-err').textContent = ''; S.token ? bukaApl() : bukaAuth();
+});
+
+/* ---------- Navigasi ---------- */
+const isAdmin = () => S.user?.peranan === 'admin';
+function applyRole() {
+  const a = isAdmin();
+  $('#tab-manage').hidden = !a; $('#tab-users').hidden = !a;
+  const d = $('#tab-users .tdot'); d.hidden = !(a && S.menunggu > 0); d.textContent = S.menunggu;
+  if (!a && (S.tab === 'manage' || S.tab === 'users') && !$('#app').hidden) go('home');
+}
+function bukaApl() {
+  applyRole(); screen('app'); go('home');
+  if (isAdmin() && S.menunggu) toast(S.menunggu + ' pendaftaran menunggu kelulusan', 3500);
+}
+function go(tab) {
+  if ((tab === 'manage' || tab === 'users') && !isAdmin()) tab = 'home';
+  S.tab = tab; S.edit = tab === 'manage' ? S.edit : false;
+  $$('.tabbar [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  ['home', 'manage', 'users', 'settings'].forEach(v => $('#v-' + v).hidden = v !== tab);
+  renderAll(); window.scrollTo(0, 0);
+}
+$('.tabbar').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) go(b.dataset.tab); });
+function renderAll() {
+  if (S.tab === 'home') renderHome(); else if (S.tab === 'manage') renderManage(); else if (S.tab === 'users') renderUsers(); else renderSettings();
+}
+
+/* ---------- Pembantu data ---------- */
+const kategori = () => [...new Set(S.menu.map(m => m.kategori || 'Lain-lain'))];
+function kumpul(list) {
+  const mp = new Map();
+  list.forEach(m => { const k = m.kategori || 'Lain-lain'; if (!mp.has(k)) mp.set(k, []); mp.get(k).push(m); });
+  return mp;
+}
+function selamat() { const h = new Date().getHours(); return h < 12 ? 'Selamat pagi' : h < 14 ? 'Selamat tengah hari' : h < 19 ? 'Selamat petang' : 'Selamat malam'; }
+function jenis(u) {
+  try {
+    const x = new URL(u); const h = x.hostname.replace(/^www\./, '');
+    if (h === 'drive.google.com') return x.pathname.includes('/folders') ? 'Google Drive · Folder' : 'Google Drive';
+    if (h === 'docs.google.com') return x.pathname.startsWith('/spreadsheets') ? 'Google Sheets' : x.pathname.startsWith('/presentation') ? 'Google Slides' : x.pathname.startsWith('/forms') ? 'Google Forms' : 'Google Docs';
+    return h;
+  } catch { return u; }
+}
+function normUrl(v) {
+  v = (v || '').trim(); if (!v) return '';
+  if (!/^https?:\/\//i.test(v)) { if (!v.includes('.')) return null; v = 'https://' + v; }
+  try { const u = new URL(v); return /^https?:$/.test(u.protocol) ? u.href : null; } catch { return null; }
+}
+const newId = () => 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+
+/* ---------- Utama ---------- */
+const tileHtml = m => `<button class="tile" data-id="${esc(m.id)}" title="${esc(m.tajuk)}">
+  <span class="ic c-${esc(m.warna)}">${esc(m.ikon)}${m.url ? '' : '<i class="dot"></i>'}${m.akses === 'admin' && isAdmin() ? '<i class="lock" title="Admin sahaja">🔒</i>' : ''}</span><span class="lb">${esc(m.tajuk)}</span></button>`;
+
+function renderHome() {
+  const q = S.q.trim().toLowerCase();
+  const list = q ? S.menu.filter(m => (m.tajuk + ' ' + m.kategori).toLowerCase().includes(q)) : S.menu;
+  const nama = S.user?.nama || 'Cikgu';
+  const tarikh = new Date().toLocaleDateString('ms-MY', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  let h = `<header class="head"><div><h1>${selamat()},<br>${esc(nama)}</h1><p class="sub">${esc(tarikh)}</p></div></header>
+    <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Cari pautan" value="${esc(S.q)}" autocomplete="off" enterkeyhint="search"></label>`;
+
+  if (!q) {
+    const rec = S.recent.map(id => S.menu.find(m => m.id === id)).filter(Boolean);
+    if (rec.length) h += `<div class="sec-title">Terbaru dibuka</div><div class="tiles">${rec.map(tileHtml).join('')}</div>`;
+  }
+  if (!S.menu.length) {
+    h += `<div class="empty"><div class="big">🗂️</div><b>Belum ada pautan</b>${isAdmin() ? 'Tambah pautan Google Drive unit di tab Urus Menu.<br><button class="btn" style="max-width:240px;margin:18px auto 0" data-go="manage">Urus Menu</button>' : 'Admin unit belum menambah pautan yang boleh anda akses.'}</div>`;
+  } else if (!list.length) {
+    h += `<div class="empty"><div class="big">🔍</div><b>Tiada hasil</b>Tiada pautan sepadan dengan “${esc(S.q)}”.</div>`;
+  } else {
+    kumpul(list).forEach((items, k) => { h += `<div class="sec-title">${esc(k)}</div><div class="tiles">${items.map(tileHtml).join('')}</div>`; });
+  }
+  const v = $('#v-home'); const had = document.activeElement?.id === 'q';
+  v.innerHTML = h;
+  if (had) { const i = $('#q'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+}
+$('#v-home').addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; renderHome(); } });
+$('#v-home').addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'); if (g) return go(g.dataset.go);
+  const t = e.target.closest('.tile'); if (!t) return;
+  const m = S.menu.find(x => x.id === t.dataset.id); if (!m) return;
+  if (!m.url) { toast('Pautan belum ditetapkan — tetapkan sekarang'); return openEditor(m.id); }
+  S.recent = [m.id, ...S.recent.filter(i => i !== m.id)].slice(0, 4); ls.set('pdm_recent', S.recent);
+  window.open(m.url, '_blank', 'noopener,noreferrer');
+});
+
+/* ---------- Urus Menu ---------- */
+function renderManage() {
+  const rows = items => `<div class="list">${items.map((m, i) => `
+    <div class="row" data-id="${esc(m.id)}">
+      ${S.edit ? `<button class="rbtn del" data-act="del" aria-label="Padam ${esc(m.tajuk)}">−</button>` : ''}
+      <span class="ic sm c-${esc(m.warna)}">${esc(m.ikon)}</span>
+      <div class="rt"><b>${esc(m.tajuk)}</b><small>${m.akses === 'admin' ? '🔒 Admin sahaja · ' : ''}${m.url ? esc(jenis(m.url)) : 'Belum ditetapkan'}</small></div>
+      ${S.edit ? `<button class="rbtn" data-act="up" aria-label="Naik">▲</button><button class="rbtn" data-act="down" aria-label="Turun">▼</button>`
+               : `<svg class="chev" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m1 1 6 6-6 6"/></svg>`}
+    </div>`).join('')}</div>`;
+
+  let h = `<header class="head"><div><h1>Urus Menu</h1><p class="sub">${S.menu.length} pautan · ${kategori().length} kategori · dikongsi dengan semua ahli</p></div>
+    <div class="acts">${S.menu.length ? `<button class="pill" data-act="edit">${S.edit ? 'Selesai' : 'Susun'}</button>` : ''}<button class="pill plus" data-act="add" aria-label="Tambah pautan">+</button></div></header>`;
+  if (!S.menu.length) h += `<div class="empty"><div class="big">➕</div><b>Menu kosong</b>Tekan + untuk menambah pautan pertama.</div>`;
+  kumpul(S.menu).forEach((items, k) => { h += `<div class="sec-title">${esc(k)}</div>${rows(items)}`; });
+  if (S.menu.length) h += `<p class="note">Ketik satu baris untuk mengubah. Tekan “Susun” untuk menyusun semula atau memadam. Perubahan disimpan terus ke Google Sheet.</p>`;
+  $('#v-manage').innerHTML = h;
+}
+$('#v-manage').addEventListener('click', async e => {
+  const a = e.target.closest('[data-act]'); const row = e.target.closest('.row');
+  if (a && !row) {
+    if (a.dataset.act === 'add') return openEditor();
+    if (a.dataset.act === 'edit') { S.edit = !S.edit; return renderManage(); }
+  }
+  if (!row) return;
+  const id = row.dataset.id;
+  if (a?.dataset.act === 'del') return hapus(id);
+  if (a?.dataset.act === 'up') return alih(id, -1);
+  if (a?.dataset.act === 'down') return alih(id, 1);
+  if (!S.edit) openEditor(id);
+});
+function alih(id, d) {
+  const i = S.menu.findIndex(m => m.id === id); if (i < 0) return;
+  const kat = S.menu[i].kategori; let j = i + d;
+  while (j >= 0 && j < S.menu.length && S.menu[j].kategori !== kat) j += d;
+  if (j < 0 || j >= S.menu.length) return;
+  [S.menu[i], S.menu[j]] = [S.menu[j], S.menu[i]]; commit();
+}
+async function hapus(id) {
+  const m = S.menu.find(x => x.id === id); if (!m) return;
+  if (!await confirmBox(`Padam “${m.tajuk}” daripada menu? Fail dalam Google Drive tidak akan terjejas.`, 'Padam Pautan')) return;
+  S.menu = S.menu.filter(x => x.id !== id); S.recent = S.recent.filter(x => x !== id); ls.set('pdm_recent', S.recent);
+  if (!S.menu.length) S.edit = false; commit(); toast('Pautan dipadam');
+}
+
+/* ---------- Simpan menu (setempat dahulu, kemudian ke Sheet) ---------- */
+function commit() {
+  ls.set('pdm_menu', S.menu); ls.set('pdm_dirty', 1); renderAll();
+  clearTimeout(S.timer); S.timer = setTimeout(pushMenu, 600);
+}
+async function pushMenu() {
+  if (S.pushing) { S.again = true; return; }
+  S.pushing = true;
+  try {
+    do {
+      S.again = false;
+      const r = await api('simpan_menu', { menu: S.menu });
+      if (r.ok) {
+        ls.del('pdm_dirty');
+        if (!S.again) { S.menu = r.menu; ls.set('pdm_menu', S.menu); renderAll(); }
+      } else if (r.kod === 'SESI_TAMAT') { keluar(true); break; }
+      else if (r.net) { toast('Disimpan pada peranti. Akan disegerak apabila dalam talian.'); break; }
+      else { toast(r.ralat || 'Gagal menyimpan'); ls.del('pdm_dirty'); segerak(); break; }
+    } while (S.again);
+  } finally { S.pushing = false; }
+}
+
+/* ---------- Sheet / dialog ---------- */
+let dismiss = null;
+function openSheet(html, mount) {
+  const o = $('#sheet'); $('#sheet-body').innerHTML = html; o.hidden = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => o.classList.add('show')));
+  mount && mount($('#sheet-body'));
+}
+function closeSheet() {
+  const o = $('#sheet'); o.classList.remove('show');
+  const d = dismiss; dismiss = null; d && d();
+  setTimeout(() => { if (!o.classList.contains('show')) { o.hidden = true; $('#sheet-body').innerHTML = ''; } }, 280);
+}
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet').hidden) closeSheet(); });
+
+function confirmBox(msg, okLabel = 'Padam') {
+  return new Promise(res => {
+    openSheet(`<div class="as"><p>${esc(msg)}</p><button class="as-b danger" id="y">${esc(okLabel)}</button><button class="as-b cancel" id="n">Batal</button></div>`, b => {
+      dismiss = () => res(false);
+      $('#y', b).onclick = () => { dismiss = null; closeSheet(); res(true); };
+      $('#n', b).onclick = () => closeSheet();
+    });
+  });
+}
+
+function openEditor(id) {
+  const asal = id ? S.menu.find(m => m.id === id) : null;
+  const d = asal ? { ...asal } : { id: '', tajuk: '', url: '', kategori: kategori()[0] || 'Rekod Disiplin', ikon: '📁', warna: 'blue', akses: 'semua' };
+  openSheet(`
+    <div class="sh-head"><button id="x" type="button">Batal</button><h2>${asal ? 'Ubah Pautan' : 'Pautan Baharu'}</h2><button id="ok" class="b" type="button">Simpan</button></div>
+    <div class="sh-prev"><span class="ic lg c-${d.warna}" id="pv">${esc(d.ikon)}</span></div>
+    <div class="group">
+      <div class="field"><label for="e-t">Nama</label><input id="e-t" value="${esc(d.tajuk)}" maxlength="60" placeholder="cth: Rekod Kesalahan Disiplin" autocomplete="off"></div>
+      <div class="field"><label for="e-u">Pautan</label><input id="e-u" value="${esc(d.url)}" type="url" inputmode="url" placeholder="https://drive.google.com/…" autocomplete="off" autocapitalize="off"></div>
+      <div class="field"><label for="e-k">Kategori</label><input id="e-k" value="${esc(d.kategori)}" maxlength="40" list="kats" autocomplete="off"></div>
+      <div class="field"><label for="e-a">Akses</label><select id="e-a"><option value="semua"${d.akses !== 'admin' ? ' selected' : ''}>Semua ahli unit</option><option value="admin"${d.akses === 'admin' ? ' selected' : ''}>🔒 Admin sahaja</option></select></div>
+    </div>
+    <datalist id="kats">${kategori().map(k => `<option value="${esc(k)}">`).join('')}</datalist>
+    <div class="lbl">Ikon</div>
+    <div class="group"><div class="emo" id="emo">${EMOJI.map(x => `<button type="button" data-e="${x}" class="${x === d.ikon ? 'on' : ''}">${x}</button>`).join('')}</div></div>
+    <div class="lbl">Warna</div>
+    <div class="group"><div class="sw" id="sw">${WARNA.map(c => `<button type="button" data-c="${c}" class="c-${c} ${c === d.warna ? 'on' : ''}" aria-label="${c}"></button>`).join('')}</div></div>
+    ${asal ? `<div class="list" style="margin-top:22px"><button class="row danger" id="del" type="button">Padam Pautan</button></div>` : ''}
+    <p class="err" id="e-err"></p>`, b => {
+    const pv = $('#pv', b);
+    $('#emo', b).onclick = e => { const x = e.target.closest('[data-e]'); if (!x) return; d.ikon = x.dataset.e; pv.textContent = d.ikon; $$('#emo button', b).forEach(y => y.classList.toggle('on', y === x)); };
+    $('#sw', b).onclick = e => { const x = e.target.closest('[data-c]'); if (!x) return; d.warna = x.dataset.c; pv.className = 'ic lg c-' + d.warna; $$('#sw button', b).forEach(y => y.classList.toggle('on', y === x)); };
+    $('#x', b).onclick = () => closeSheet();
+    if (asal) $('#del', b).onclick = () => { closeSheet(); setTimeout(() => hapus(asal.id), 300); };
+    $('#ok', b).onclick = () => {
+      const tajuk = $('#e-t', b).value.trim(); const err = $('#e-err', b);
+      if (!tajuk) { err.textContent = 'Sila isi nama pautan.'; return; }
+      const url = normUrl($('#e-u', b).value);
+      if (url === null) { err.textContent = 'Format pautan tidak sah.'; return; }
+      const item = { id: d.id || newId(), tajuk, url, kategori: $('#e-k', b).value.trim() || 'Lain-lain', ikon: d.ikon, warna: d.warna, akses: $('#e-a', b).value };
+      if (asal) {
+        const i = S.menu.findIndex(m => m.id === asal.id);
+        // Tukar kategori → pindah ke hujung kategori baharu supaya kumpulan kekal bersebelahan
+        if (S.menu[i].kategori !== item.kategori) { S.menu.splice(i, 1); tambahKeKategori(item); } else S.menu[i] = item;
+      } else tambahKeKategori(item);
+      closeSheet(); commit(); toast(asal ? 'Pautan dikemas kini' : 'Pautan ditambah');
+    };
+    setTimeout(() => !asal && $('#e-t', b).focus(), 350);
+  });
+}
+function tambahKeKategori(item) {
+  let last = -1; S.menu.forEach((m, i) => { if (m.kategori === item.kategori) last = i; });
+  if (last < 0) S.menu.push(item); else S.menu.splice(last + 1, 0, item);
+}
+
+
+/* ---------- Pengguna (admin) ---------- */
+const STAT = { menunggu: ['Menunggu', 'wait'], aktif: ['Aktif', ''], digantung: ['Digantung', 'off'] };
+const LABEL_LOG = { daftar: 'Pendaftaran', log_masuk: 'Log masuk', log_masuk_gagal: 'Log masuk gagal', simpan_menu: 'Simpan menu', lulus: 'Lulus pengguna',
+  tolak: 'Tolak pendaftaran', gantung: 'Gantung akaun', aktifkan: 'Aktifkan akaun', jadi_admin: 'Jadi admin', jadi_ahli: 'Jadi ahli', padam: 'Padam akaun',
+  reset_kl: 'Reset kata laluan', tukar_kl: 'Tukar kata laluan' };
+const tkh = iso => { const d = new Date(iso); return isNaN(d) ? '—' : d.toLocaleString('ms-MY', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+
+async function renderUsers() {
+  if (!S.users.length) $('#v-users').innerHTML = headUsers() + '<div class="empty"><span class="dkspin"></span></div>';
+  else drawUsers();
+  const r = await api('senarai_pengguna');
+  if (S.tab !== 'users') return;
+  if (r.kod === 'SESI_TAMAT') return keluar(true);
+  if (!r.ok) { $('#v-users').innerHTML = headUsers() + `<div class="empty"><div class="big">📡</div><b>Tidak dapat memuatkan</b>${esc(r.ralat || '')}</div>`; return; }
+  S.users = r.pengguna; setMenunggu(); drawUsers();
+}
+function setMenunggu() { S.menunggu = S.users.filter(u => u.status === 'menunggu').length; applyRole(); }
+const headUsers = () => `<header class="head"><div><h1>Pengguna</h1><p class="sub">${S.users.length ? S.users.length + ' akaun' : 'Urus akses ahli unit'}</p></div>
+  <div class="acts"><button class="pill" data-u="log">Log</button></div></header>`;
+
+function drawUsers() {
+  const baris = u => {
+    const [lb, kls] = STAT[u.status] || [u.status, ''];
+    const diri = u.emel === S.user?.emel;
+    return `<div class="row" data-email="${esc(u.emel)}">
+      <div class="avatar sm ${u.peranan === 'admin' ? 'adm' : ''}">${esc((u.nama || '?').trim().charAt(0).toUpperCase())}</div>
+      <div class="rt"><b>${esc(u.nama)}${diri ? ' (anda)' : ''}</b><small>${esc(u.emel)}${u.loginAkhir ? ' · ' + esc(tkh(u.loginAkhir)) : ''}</small></div>
+      ${u.status === 'menunggu' ? '<button class="pill sm" data-u="lulus">Lulus</button><button class="pill sm red" data-u="tolak">Tolak</button>'
+        : `${u.peranan === 'admin' ? '<span class="badge adm">Admin</span>' : ''}${u.status !== 'aktif' ? `<span class="badge ${kls}">${lb}</span>` : ''}${chev}`}
+    </div>`;
+  };
+  const kumpulan = [['Menunggu kelulusan', 'menunggu'], ['Aktif', 'aktif'], ['Digantung', 'digantung']];
+  let h = headUsers();
+  kumpulan.forEach(([t, st]) => {
+    const l = S.users.filter(u => u.status === st);
+    if (l.length) h += `<div class="sec-title">${t} · ${l.length}</div><div class="list">${l.map(baris).join('')}</div>`;
+  });
+  h += `<p class="note">Ahli baharu mendaftar dengan <b>kod pendaftaran unit</b> (CONFIG.KOD_UNIT dalam code.gs) dan hanya boleh masuk selepas anda meluluskan. Ketik seorang pengguna untuk tindakan lanjut.</p>`;
+  $('#v-users').innerHTML = h;
+}
+
+$('#v-users').addEventListener('click', e => {
+  const b = e.target.closest('[data-u]'); const row = e.target.closest('.row');
+  if (b && !row) { if (b.dataset.u === 'log') bukaLog(); return; }
+  if (!row) return;
+  const emel = row.dataset.email;
+  if (b?.dataset.u === 'lulus') return tindakanPengguna(emel, 'lulus');
+  if (b?.dataset.u === 'tolak') return tindakanPengguna(emel, 'tolak', 'Tolak pendaftaran ini? Rekod akan dipadam.', 'Tolak');
+  menuPengguna(emel);
+});
+
+function actionSheet(tajuk, opsyen) {
+  openSheet(`<div class="as"><p>${esc(tajuk)}</p>${opsyen.map((o, i) => `<button class="as-b ${o.bahaya ? 'danger' : ''}" data-i="${i}">${esc(o.label)}</button>`).join('')}<button class="as-b cancel" data-i="x">Batal</button></div>`, b => {
+    b.onclick = e => { const x = e.target.closest('[data-i]'); if (!x) return; closeSheet(); if (x.dataset.i !== 'x') setTimeout(opsyen[+x.dataset.i].fn, 300); };
+  });
+}
+function menuPengguna(emel) {
+  const u = S.users.find(x => x.emel === emel); if (!u) return;
+  const diri = emel === S.user?.emel; const o = [];
+  if (u.status === 'menunggu') o.push({ label: 'Luluskan', fn: () => tindakanPengguna(emel, 'lulus') }, { label: 'Tolak pendaftaran', bahaya: 1, fn: () => tindakanPengguna(emel, 'tolak', 'Tolak pendaftaran ini? Rekod akan dipadam.', 'Tolak') });
+  if (u.status === 'aktif') {
+    if (u.peranan === 'ahli') o.push({ label: 'Jadikan Admin', fn: () => tindakanPengguna(emel, 'jadi_admin', `Jadikan ${u.nama} admin? Admin boleh ubah menu dan urus semua pengguna.`, 'Jadikan Admin') });
+    else if (S.users.filter(x => x.peranan === 'admin' && x.status === 'aktif').length > 1 || !diri) o.push({ label: 'Turunkan kepada Ahli', fn: () => tindakanPengguna(emel, 'jadi_ahli', `Turunkan ${u.nama} kepada ahli biasa?`, 'Turunkan') });
+    if (!diri) o.push({ label: 'Gantung akaun', bahaya: 1, fn: () => tindakanPengguna(emel, 'gantung', `Gantung akaun ${u.nama}? Peranti yang sedang log masuk akan dikeluarkan.`, 'Gantung') });
+  }
+  if (u.status === 'digantung') o.push({ label: 'Aktifkan semula', fn: () => tindakanPengguna(emel, 'aktifkan') });
+  if (u.status !== 'menunggu') o.push({ label: 'Set semula kata laluan', fn: () => tindakanPengguna(emel, 'reset_kl', `Jana kata laluan sementara untuk ${u.nama}? Kata laluan lama tidak lagi sah.`, 'Jana') });
+  if (!diri && u.status !== 'menunggu') o.push({ label: 'Padam akaun', bahaya: 1, fn: () => tindakanPengguna(emel, 'padam', `Padam akaun ${u.nama} secara kekal?`, 'Padam Akaun') });
+  actionSheet(`${u.nama} · ${u.emel}`, o);
+}
+async function tindakanPengguna(emel, tindakan, soalan, label) {
+  if (soalan && !await confirmBox(soalan, label)) return;
+  const r = await api('kemas_pengguna', { emel, tindakan });
+  if (r.kod === 'SESI_TAMAT') return keluar(true);
+  if (!r.ok) return toast(r.ralat || 'Gagal');
+  S.users = r.pengguna; setMenunggu(); if (S.tab === 'users') drawUsers();
+  if (r.kataLaluanSementara) {
+    openSheet(`<div class="sh-head"><span></span><h2>Kata Laluan Sementara</h2><button id="ok" class="b" type="button">Selesai</button></div>
+      <div class="group"><div class="pw">${esc(r.kataLaluanSementara)}</div></div>
+      <p class="note">Berikan kepada pengguna secara peribadi. Paparan ini hanya sekali — minta pengguna menukarnya di Tetapan selepas log masuk.</p>`, b => { $('#ok', b).onclick = () => closeSheet(); });
+  } else toast({ lulus: 'Pengguna diluluskan', tolak: 'Pendaftaran ditolak', gantung: 'Akaun digantung', aktifkan: 'Akaun diaktifkan', jadi_admin: 'Dijadikan admin', jadi_ahli: 'Diturunkan kepada ahli', padam: 'Akaun dipadam' }[tindakan] || 'Selesai');
+}
+async function bukaLog() {
+  openSheet(`<div class="sh-head"><span></span><h2>Log Aktiviti</h2><button id="ok" class="b" type="button">Selesai</button></div><div class="empty" id="lg"><span class="dkspin"></span></div>`, b => { $('#ok', b).onclick = () => closeSheet(); });
+  const r = await api('senarai_log'); const el = $('#lg'); if (!el) return;
+  if (!r.ok) { el.innerHTML = esc(r.ralat || 'Gagal memuatkan'); return; }
+  el.className = ''; el.innerHTML = r.log.length ? `<div class="list">${r.log.map(x => `<div class="logrow"><b>${esc(LABEL_LOG[x.tindakan] || x.tindakan)}</b>${x.butiran ? ' · ' + esc(x.butiran) : ''}<small>${esc(x.emel)} · ${esc(tkh(x.masa))}</small></div>`).join('')}</div><p class="note">40 aktiviti terkini.</p>` : '<p class="note">Tiada aktiviti.</p>';
+}
+
+/* ---------- Tetapan ---------- */
+const chev = '<svg class="chev" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m1 1 6 6-6 6"/></svg>';
+function renderSettings() {
+  const u = S.user || {}; const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  $('#v-settings').innerHTML = `
+    <header class="head"><div><h1>Tetapan</h1></div></header>
+    <div class="list"><div class="profile"><div class="avatar">${esc((u.nama || '?').trim().charAt(0).toUpperCase())}</div>
+      <div><b>${esc(u.nama || '')}</b><span class="muted" style="font-size:15px">${esc(u.emel || '')}</span><span class="badge ${u.peranan === 'admin' ? 'adm' : ''}" style="display:inline-block;margin-top:5px">${u.peranan === 'admin' ? 'Admin · Ketua Unit' : 'Ahli unit'}</span></div></div></div>
+
+    <div class="sec-title">Akaun</div>
+    <div class="list">
+      <button class="row" data-s="nama"><div class="rt"><b>Nama paparan</b></div><span class="val">${esc(u.nama || '')}</span>${chev}</button>
+      <button class="row" data-s="kl"><div class="rt"><b>Tukar kata laluan</b></div>${chev}</button>
+    </div>
+
+    <div class="sec-title">Data</div>
+    <div class="list">
+      <button class="row" data-s="sync"><div class="rt"><b>Segerak dari Google Sheet</b><small>Ambil menu terkini daripada Sheet</small></div>${chev}</button>
+      ${S.sheetUrl ? `<a class="row" style="color:inherit;text-decoration:none" href="${esc(S.sheetUrl)}" target="_blank" rel="noopener"><div class="rt"><b>Buka Google Sheet</b><small>Pangkalan data apl</small></div>${chev}</a>` : ''}
+      <button class="row" data-s="api"><div class="rt"><b>Sambungan backend</b><small>${esc(S.api ? S.api.replace(/^https:\/\//, '').slice(0, 44) + '…' : 'Belum ditetapkan')}</small></div>${chev}</button>
+    </div>
+
+    <p class="note">Portal ini hanya menyimpan pautan. Data murid kekal dalam Drive/Sheet yang akses dihadkan (PDPA) — jangan kongsi secara umum.</p>
+    ${!standalone ? `<div class="sec-title">Pasang apl</div><div class="list">
+      ${S.installEvt ? `<button class="row" data-s="install"><div class="rt"><b>Pasang di peranti ini</b><small>Buka seperti apl biasa</small></div>${chev}</button>` : ''}
+      <div class="row"><div class="rt" style="white-space:normal"><b style="white-space:normal">${ios ? 'iPhone / iPad' : 'Pasang sebagai apl'}</b>
+        <small style="white-space:normal">${ios ? 'Buka dalam Safari → ketik ikon Kongsi → “Tambah ke Skrin Utama”.' : 'Menu pelayar → “Pasang apl” / “Add to Home screen”.'}</small></div></div></div>` : ''}
+
+    <div class="list" style="margin-top:26px"><button class="row danger" data-s="out">Log Keluar</button></div>
+    <p class="note" style="text-align:center;margin-top:18px">Portal Disiplin v2.0 · Pelbagai pengguna · SMK Taman Medan</p>`;
+}
+$('#v-settings').addEventListener('click', async e => {
+  const b = e.target.closest('[data-s]'); if (!b) return;
+  const a = b.dataset.s;
+  if (a === 'out') { if (await confirmBox('Log keluar daripada peranti ini?', 'Log Keluar')) keluar(); }
+  else if (a === 'sync') { toast('Menyegerak…', 1200); const r = await api('sesi'); if (r.ok) { S.menu = r.menu; S.user = r.pengguna; S.sheetUrl = r.sheetUrl || ''; S.menunggu = r.menunggu || 0; applyRole(); ls.set('pdm_menu', S.menu); ls.set('pdm_user', S.user); renderAll(); toast('Berjaya disegerak'); } else if (r.kod === 'SESI_TAMAT') keluar(true); else toast(r.ralat); }
+  else if (a === 'api') { $('#i-api').value = S.api; screen('setup'); }
+  else if (a === 'install') { S.installEvt.prompt(); S.installEvt = null; }
+  else if (a === 'nama') editNama();
+  else if (a === 'kl') editKl();
+});
+function formSheet(judul, medan, aksi) {
+  openSheet(`<div class="sh-head"><button id="x" type="button">Batal</button><h2>${esc(judul)}</h2><button id="ok" class="b" type="button">Simpan</button></div>
+    <div class="group">${medan}</div><p class="err" id="e-err"></p>`, b => {
+    $('#x', b).onclick = () => closeSheet();
+    $('#ok', b).onclick = async () => { const btn = $('#ok', b); busy(btn, true); const m = await aksi(b); busy(btn, false, 'Simpan'); if (m) $('#e-err', b).textContent = m; else closeSheet(); };
+    $$('input', b).forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') $('#ok', b).click(); }));
+    setTimeout(() => $('input', b)?.focus(), 350);
+  });
+}
+function editNama() {
+  formSheet('Nama Paparan', `<div class="field"><label for="n">Nama</label><input id="n" value="${esc(S.user?.nama || '')}" maxlength="60" autocomplete="off"></div>`, async b => {
+    const n = $('#n', b).value.trim(); if (!n) return 'Sila isi nama.';
+    const r = await api('kemas_profil', { nama: n }); if (!r.ok) return r.ralat;
+    S.user = r.pengguna; ls.set('pdm_user', S.user); renderAll(); toast('Nama dikemas kini');
+  });
+}
+function editKl() {
+  formSheet('Kata Laluan', `<div class="field"><label for="k0">Semasa</label><input id="k0" type="password" autocomplete="current-password"></div>
+    <div class="field"><label for="k1">Baharu</label><input id="k1" type="password" autocomplete="new-password" placeholder="Min. 8 aksara"></div>
+    <div class="field"><label for="k2">Ulang</label><input id="k2" type="password" autocomplete="new-password"></div>`, async b => {
+    const [a, n, u] = ['k0', 'k1', 'k2'].map(i => $('#' + i, b).value);
+    if (!a || !n) return 'Sila isi semua medan.'; if (n.length < 8) return 'Kata laluan baharu minimum 8 aksara.'; if (n !== u) return 'Pengesahan tidak sepadan.';
+    const r = await api('tukar_katalaluan', { lama: a, baru: n }); if (!r.ok) return r.ralat;
+    toast('Kata laluan ditukar');
+  });
+}
+
+/* ---------- Luar talian, pasang, SW ---------- */
+const lt = () => { $('#offline').hidden = navigator.onLine; };
+addEventListener('online', () => { lt(); if (S.token) segerak(); });
+addEventListener('offline', lt);
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.installEvt = e; if (S.tab === 'settings' && S.token) renderSettings(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.token && navigator.onLine && S.tab === 'home') renderHome(); });
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+/* ---------- Mula ---------- */
+(function boot() {
+  lt();
+  if (!S.api) { screen('setup'); return; }
+  if (S.token && S.user) { bukaApl(); if (navigator.onLine) segerak(); }
+  else bukaAuth();
+})();
+</script>
+</body>
+</html>
