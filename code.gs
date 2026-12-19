@@ -166,7 +166,7 @@ function daftar_(r) {
   const id = Utilities.getUuid();
   const salt = Utilities.getUuid();
   const peranan = pertama ? 'admin' : 'ahli';
-  const status = pertama ? 'aktif' : 'menunggu';
+  const status = 'aktif';
   const dicipta = new Date().toISOString();
   const hash = hashKl_(kl, salt);
   // 10 lajur sepadan dengan HDR.Pengguna (termasuk foto)
@@ -174,11 +174,8 @@ function daftar_(r) {
   resetGagal_(kunci);
   log_(emel, 'daftar', peranan + '/' + status);
 
-  if (pertama) {
-    semaiMenu_();
-    return sesiBaru_({ id: id, nama: nama, emel: emel, peranan: peranan, status: status, foto: '' });
-  }
-  return { ok: true, menunggu: true };
+  if (pertama) semaiMenu_();
+  return sesiBaru_({ id: id, nama: nama, emel: emel, peranan: peranan, status: status, foto: '' });
 }
 
 function logMasuk_(r) {

@@ -425,7 +425,7 @@ async function bukaAuth() {
   if (r.ok) {
     $('#seg').hidden = false;
     $('#r-hint').textContent = r.adaDaftar
-      ? 'Gunakan kod pendaftaran unit daripada admin. Akaun anda aktif selepas diluluskan admin.'
+      ? 'Gunakan kod pendaftaran unit daripada admin. Akaun anda boleh digunakan sebaik sahaja didaftarkan.'
       : 'Akaun pertama menjadi Admin (Ketua Unit). Gunakan KOD_ADMIN yang ditetapkan dalam code.gs.';
     $('#r-kod').placeholder = r.adaDaftar ? 'Kod pendaftaran unit' : 'Kod admin (akaun pertama)';
     setMode(r.adaDaftar ? 'login' : 'reg', true);
@@ -453,11 +453,7 @@ $('#f-reg').addEventListener('submit', async e => {
   e.preventDefault(); setAuthErr(''); const btn = $('button[type=submit]', e.target); busy(btn, true);
   const r = await api('daftar', { nama: $('#r-nama').value, emel: $('#r-emel').value, katalaluan: $('#r-kl').value, kod: $('#r-kod').value });
   busy(btn, false);
-  if (r.ok && r.menunggu) {
-    ['r-nama', 'r-kl', 'r-kod'].forEach(i => $('#' + i).value = '');
-    $('#l-emel').value = $('#r-emel').value; setMode('login');
-    setAuthErr('Pendaftaran diterima. Akaun anda akan aktif selepas diluluskan admin unit.', true);
-  } else if (r.ok) { $('#r-kl').value = ''; $('#r-kod').value = ''; mulaSesi(r); toast('Akaun admin dicipta. Tetapkan pautan unit di Urus Menu.', 4000); }
+  if (r.ok) { $('#r-kl').value = ''; $('#r-kod').value = ''; mulaSesi(r); if (r.pengguna?.peranan === 'admin') toast('Akaun admin dicipta. Tetapkan pautan unit di Urus Menu.', 4000); }
   else setAuthErr(r.ralat);
 });
 
@@ -730,7 +726,7 @@ function drawUsers() {
     const l = S.users.filter(u => u.status === st);
     if (l.length) h += `<div class="sec-title">${t} · ${l.length}</div><div class="list">${l.map(baris).join('')}</div>`;
   });
-  h += `<p class="note">Ahli baharu mendaftar dengan <b>kod pendaftaran unit</b> (CONFIG.KOD_UNIT dalam code.gs) dan hanya boleh masuk selepas anda meluluskan. Ketik seorang pengguna untuk tindakan lanjut.</p>`;
+  h += `<p class="note">Ahli baharu mendaftar dengan <b>kod pendaftaran unit</b> (CONFIG.KOD_UNIT dalam code.gs) dan boleh log masuk sebaik sahaja didaftarkan. Ketik seorang pengguna untuk tindakan lanjut.</p>`;
   $('#v-users').innerHTML = h;
 }
 
