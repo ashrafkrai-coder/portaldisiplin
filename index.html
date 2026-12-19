@@ -244,22 +244,6 @@ h1,h2,p{margin:0}
 <div id="offline" hidden>Luar talian — perubahan akan disegerak kemudian</div>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<!-- ================= SAMBUNGAN BACKEND ================= -->
-<section id="setup" class="auth" hidden>
-  <div class="auth-card">
-    <img class="logo" src="icons/icon-192.png" alt="">
-    <h1>Sambung ke Sheet</h1>
-    <p class="muted">Tampal URL Web App Apps Script anda (berakhir dengan <b>/exec</b>).</p>
-    <form id="f-setup" autocomplete="off">
-      <div class="group"><div class="field">
-        <input id="i-api" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" required>
-      </div></div>
-      <button class="btn" type="submit">Simpan &amp; Teruskan</button>
-      <p class="err" id="setup-err"></p>
-    </form>
-  </div>
-</section>
-
 <!-- ================= LOG MASUK / DAFTAR ================= -->
 <section id="auth" class="auth" hidden>
   <div class="auth-card">
@@ -300,7 +284,6 @@ h1,h2,p{margin:0}
     </form>
 
     <p class="err" id="auth-err" role="alert"></p>
-    <button class="link" id="b-api" type="button">Tukar sambungan backend</button>
   </div>
 </section>
 
@@ -381,7 +364,7 @@ function busy(btn, on, label) {
   if (on) { btn.dataset.l = btn.innerHTML; btn.innerHTML = '<span class="spin"></span>'; btn.disabled = true; }
   else { btn.innerHTML = label || btn.dataset.l || btn.innerHTML; btn.disabled = false; }
 }
-function screen(n) { ['setup', 'auth', 'app'].forEach(x => $('#' + x).hidden = x !== n); window.scrollTo(0, 0); }
+function screen(n) { ['auth', 'app'].forEach(x => $('#' + x).hidden = x !== n); window.scrollTo(0, 0); }
 
 /* ---------- API ---------- */
 async function api(action, data = {}) {
@@ -462,14 +445,6 @@ $('#f-reg').addEventListener('submit', async e => {
     setAuthErr('Pendaftaran diterima. Akaun anda akan aktif selepas diluluskan admin unit.', true);
   } else if (r.ok) { $('#r-kl').value = ''; $('#r-kod').value = ''; mulaSesi(r); toast('Akaun admin dicipta. Tetapkan pautan unit di Urus Menu.', 4000); }
   else setAuthErr(r.ralat);
-});
-$('#b-api').addEventListener('click', () => { $('#i-api').value = S.api; screen('setup'); });
-$('#f-setup').addEventListener('submit', e => {
-  e.preventDefault(); const v = $('#i-api').value.trim();
-  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(v) && !/^https:\/\/script\.googleusercontent\.com\//.test(v)) {
-    $('#setup-err').textContent = 'URL mesti dari script.google.com dan berakhir dengan /exec'; return;
-  }
-  S.api = v; ls.set('pdm_api', v); $('#setup-err').textContent = ''; S.token ? bukaApl() : bukaAuth();
 });
 
 /* ---------- Navigasi ---------- */
@@ -830,7 +805,7 @@ $('#v-settings').addEventListener('click', async e => {
   const a = b.dataset.s;
   if (a === 'out') { if (await confirmBox('Log keluar daripada peranti ini?', 'Log Keluar')) keluar(); }
   else if (a === 'sync') { toast('Menyegerak…', 1200); const r = await api('sesi'); if (r.ok) { S.menu = r.menu; S.user = r.pengguna; S.sheetUrl = r.sheetUrl || ''; S.menunggu = r.menunggu || 0; applyRole(); ls.set('pdm_menu', S.menu); ls.set('pdm_user', S.user); renderAll(); toast('Berjaya disegerak'); } else if (r.kod === 'SESI_TAMAT') keluar(true); else toast(r.ralat); }
-  else if (a === 'api') { $('#i-api').value = S.api; screen('setup'); }
+  else if (a === 'api') { screen('auth'); }
   else if (a === 'install') { S.installEvt.prompt(); S.installEvt = null; }
   else if (a === 'foto') editFoto();
   else if (a === 'nama') editNama();
@@ -941,7 +916,7 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 /* ---------- Mula ---------- */
 (function boot() {
   lt();
-  if (!S.api) { screen('setup'); return; }
+  if (!S.api) { screen('auth'); return; }
   if (S.token && S.user) { bukaApl(); if (navigator.onLine) segerak(); }
   else bukaAuth();
 })();
