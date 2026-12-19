@@ -726,9 +726,9 @@ function drawUsers() {
   const baris = u => {
     const [lb, kls] = STAT[u.status] || [u.status, ''];
     const diri = u.emel === S.user?.emel;
-return `<div class="row" data-email="${esc(u.emel)}">
+    return `<div class="row" data-email="${esc(u.emel)}">
       <div class="avatar sm${u.peranan === 'admin' ? ' adm' : ''}">${avatarHtml(u)}</div>
-        <div class="rt"><b>${esc(u.nama)}${diri ? ' (anda)' : ''}</b><small>${esc(u.emel)}${u.loginAkhir ? ' · ' + esc(tkh(u.loginAkhir)) : ''}</small></div>
+      <div class="rt"><b>${esc(u.nama)}${diri ? ' (anda)' : ''}</b><small>${esc(u.emel)}${u.loginAkhir ? ' · ' + esc(tkh(u.loginAkhir)) : ''}</small></div>
       ${u.status === 'menunggu' ? '<button class="pill sm" data-u="lulus">Lulus</button><button class="pill sm red" data-u="tolak">Tolak</button>'
         : `${u.peranan === 'admin' ? '<span class="badge adm">Admin</span>' : ''}${u.status !== 'aktif' ? `<span class="badge ${kls}">${lb}</span>` : ''}${chev}`}
     </div>`;
@@ -798,12 +798,10 @@ function renderSettings() {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   $('#v-settings').innerHTML = `
     <header class="head"><div><h1>Tetapan</h1></div></header>
-    <div class="list"><div class="profile"><div class="avatar">${avatarHtml(u)}</div><div><b>${esc(u.nama || '')}</b><span class="muted" style="font-size:15px">${esc(u.emel || '')}</span><span class="badge ${u.peranan === 'admin' ? 'adm' : ''}" style="display:inline-block;margin-top:5px">${u.peranan === 'admin' ? 'Admin · Ketua Unit' : 'Ahli unit'}</span></div></div></div>
-      <div><b>${esc(u.nama || '')}</b><span class="muted" style="font-size:15px">${esc(u.emel || '')}</span><span class="badge ${u.peranan === 'admin' ? 'adm' : ''}" style="display:inline-block;margin-top:5px">${u.peranan === 'admin' ? 'Admin · Ketua Unit' : 'Ahli unit'}</span></div></div></div>
-
+    <div class="list"><div class="profile"><div class="avatar">${avatarHtml(u)}</div><div><b>${esc(u.nama || '')}</b><span class="muted" style="font-size:15px">${esc(u.emel || '')}</span><span class="badge ${u.peranan === 'admin' ? 'adm' : ''}" style="display:inline-block;margin-top:5px">${u.peranan === 'admin' ? 'Admin · Ketua Unit' : 'Ahli unit'}</span></div></div>
       <div class="list">
-        <button class="row" data-s="foto"><div class="rt"><b>Foto Profil</b><small>Muat naik atau tangkap foto profil anda</small></div>${chev}</button>
-      </div>
+      <button class="row" data-s="foto"><div class="rt"><b>Foto Profil</b><small>Muat naik atau tangkap foto profil anda</small></div>${chev}</button>
+    </div>
 
     <div class="sec-title">Akaun</div>
     <div class="list">
