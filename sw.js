@@ -1,6 +1,6 @@
 /* Service Worker – Portal Disiplin
  * Naikkan nombor VERSI setiap kali anda mengubah fail apl supaya cache dikemas kini. */
-const VERSI = 'portal-disiplin-multi-v2';
+const VERSI = 'portal-disiplin-multi-v3-icons';
 const SHELL = [
   './',
   'index.html',
