@@ -512,10 +512,6 @@ function normUrl(v) {
   // Hanya izinkan https:// - elak mailto:, ftp:, dll
   if (!/^https?:\/\//i.test(v)) {
     if (!v.includes('.')) return null;
-    // Semak domain terhad
-    const allowed = ['drive.google.com', 'docs.google.com', 'sheets.google.com'];
-    const host = v.replace(/^https?:\/\//i, '').split('/')[0];
-    if (!allowed.includes(host)) return null;
     v = 'https://' + v;
   }
   try { const u = new URL(v); return /^https?:$/.test(u.protocol) ? u.href : null; } catch { return null; }
