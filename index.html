@@ -272,7 +272,7 @@ h1,h2,p{margin:0}
       <div class="group">
         <div class="field"><input id="l-emel" type="email" autocomplete="username" placeholder="Emel" required></div>
         <div class="field"><input id="l-kl" type="password" autocomplete="current-password" placeholder="Kata laluan" required>
-          <button type="button" class="eye" data-eye="l-kl">Tunjuk</button></div>
+          <button type="button" class="eye" data-eye="l-kl" aria-label="Tunjuk kata laluan">Tunjuk</button></div>
       </div>
       <label class="ingat"><input type="checkbox" id="l-ingat"><span>Ingat saya (tetap log masuk)</span></label>
       <button class="btn" type="submit">Log Masuk</button>
@@ -283,7 +283,7 @@ h1,h2,p{margin:0}
         <div class="field"><input id="r-nama" type="text" autocomplete="name" placeholder="Nama paparan (cth: Cikgu Aina)" required maxlength="60"></div>
         <div class="field"><input id="r-emel" type="email" autocomplete="username" placeholder="Emel" required></div>
         <div class="field"><input id="r-kl" type="password" autocomplete="new-password" placeholder="Kata laluan (min. 8 aksara)" minlength="8" required>
-          <button type="button" class="eye" data-eye="r-kl">Tunjuk</button></div>
+          <button type="button" class="eye" data-eye="r-kl" aria-label="Tunjuk kata laluan">Tunjuk</button></div>
         <div class="field"><input id="r-kod" type="password" autocomplete="off" placeholder="Kod pendaftaran" required></div>
       </div>
       <p class="hint" id="r-hint"></p>
@@ -502,14 +502,22 @@ function jenis(u) {
 }
 function normUrl(v) {
   v = (v || '').trim(); if (!v) return '';
-  if (!/^https?:\/\//i.test(v)) { if (!v.includes('.')) return null; v = 'https://' + v; }
+  // Hanya izinkan https:// - elak mailto:, ftp:, dll
+  if (!/^https?:\/\//i.test(v)) {
+    if (!v.includes('.')) return null;
+    // Semak domain terhad
+    const allowed = ['drive.google.com', 'docs.google.com', 'sheets.google.com'];
+    const host = v.replace(/^https?:\/\//i, '').split('/')[0];
+    if (!allowed.includes(host)) return null;
+    v = 'https://' + v;
+  }
   try { const u = new URL(v); return /^https?:$/.test(u.protocol) ? u.href : null; } catch { return null; }
 }
 const newId = () => 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
 /* ---------- Utama ---------- */
 const tileHtml = m => `<button class="tile" data-id="${esc(m.id)}" title="${esc(m.tajuk)}">
-  <span class="ic c-${esc(m.warna)}">${esc(m.ikon)}${m.url ? '' : '<i class="dot"></i>'}${m.akses === 'admin' && isAdmin() ? '<i class="lock" title="Admin sahaja">🔒</i>' : ''}</span><span class="lb">${esc(m.tajuk)}</span></button>`;
+  <span class="ic c-${esc(m.warna)}">${esc(m.ikon)}${m.url ? '' : '<i class="dot" aria-hidden="true"></i>'}${m.akses === 'admin' && isAdmin() ? '<i class="lock" title="Admin sahaja" aria-label="Admin sahaja">🔒</i>' : ''}</span><span class="lb">${esc(m.tajuk)}</span></button>`;
 
 const avatarHtml = (u) => {
   const foto = u?.foto || '';
@@ -657,7 +665,7 @@ function openEditor(id) {
       <div class="field"><label for="e-a">Akses</label><select id="e-a"><option value="semua"${d.akses !== 'admin' ? ' selected' : ''}>Semua ahli unit</option><option value="admin"${d.akses === 'admin' ? ' selected' : ''}>🔒 Admin sahaja</option></select></div>
     </div>
     <div class="lbl">Ikon</div>
-    <div class="group"><div class="emo" id="emo">${EMOJI.map(x => `<button type="button" data-e="${x}" class="${x === d.ikon ? 'on' : ''}">${x}</button>`).join('')}</div></div>
+    <div class="group"><div class="emo" id="emo">${EMOJI.map(x => `<button type="button" data-e="${x}" class="${x === d.ikon ? 'on' : ''}" aria-label="Ikon ${x}">${x}</button>`).join('')}</div></div>
     <div class="lbl">Warna</div>
     <div class="group"><div class="sw" id="sw">${WARNA.map(c => `<button type="button" data-c="${c}" class="c-${c} ${c === d.warna ? 'on' : ''}" aria-label="${c}"></button>`).join('')}</div></div>
     ${asal ? `<div class="list" style="margin-top:22px"><button class="row danger" id="del" type="button">Padam Pautan</button></div>` : ''}

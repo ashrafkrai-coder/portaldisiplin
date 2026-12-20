@@ -9,12 +9,11 @@
  *
  *  ALIRAN PENDAFTARAN
  *   1. Akaun PERTAMA mendaftar dengan KOD_ADMIN  → terus jadi admin.
- *   2. Ahli lain mendaftar dengan KOD_UNIT       → status "menunggu".
- *   3. Admin meluluskan dalam tab "Pengguna"      → ahli boleh log masuk.
+ *   2. Ahli lain mendaftar                     → status "aktif" (tanpa perlu code).
  *
  *  CARA PASANG (sekali sahaja):
  *   1. Buat Google Sheet baru > Extensions > Apps Script > tampal fail ini.
- *   2. UBAH  CONFIG.KOD_ADMIN  dan  CONFIG.KOD_UNIT  (dua kod berbeza).
+ *   2. UBAH  CONFIG.KOD_ADMIN  (saja untuk Opsi 1).
  *   3. Pilih fungsi  setup  > Run  (beri kebenaran / Allow).
  *   4. Deploy > New deployment > Web app
  *        Execute as     : Me
@@ -30,7 +29,7 @@
 
 const CONFIG = {
   KOD_ADMIN: 'UBAH-KOD-ADMIN',  // <<< WAJIB UBAH. Hanya untuk akaun pertama (Ketua Unit).
-  KOD_UNIT: 'UBAH-KOD-UNIT',    // <<< WAJIB UBAH. Beri kepada guru unit untuk mendaftar.
+  // KOD_UNIT: 'UBAH-KOD-UNIT',    <<< Tiada perlu diguna untuk Opsi 1 - ahli boleh daftar tanpa code
   SPREADSHEET_ID: '',           // Biarkan kosong jika skrip dibuka dari dalam Google Sheet.
   SEKOLAH: 'SMK Taman Medan',
   SESI_HARI: 30,
@@ -93,6 +92,17 @@ function doPost(e) {
     return out_({ ok: false, ralat: 'Permintaan tidak sah.' });
   }
 
+  // CSRF protection: verify token from session
+  const token = req.token || '';
+  if (token.length < 10) {
+    return out_({ ok: false, ralat: 'Token CSRF lengkap.' });
+  }
+  const h = sha_(token).slice(0, 20);
+  const s = baris_(jadual_(SH.SESI)).filter(function (x) { return x.tokenHash === h; })[0];
+  if (!s) {
+    return out_({ ok: false, ralat: 'Token CSRF tidak sah.' });
+  }
+
   const lock = LockService.getScriptLock();
   let dikunci = false;
   try {
@@ -139,19 +149,24 @@ function status_() {
   return { ok: true, adaDaftar: bilPengguna_() > 0, sekolah: CONFIG.SEKOLAH };
 }
 
+function validateConfig() {
+  if (/^UBAH-KOD/.test(CONFIG.KOD_ADMIN)) throw new Ralat_('KOD_ADMIN wajib diubah dari nilai default sebelum deployment.');
+}
+
 function daftar_(r) {
   const bil = bilPengguna_();
   const pertama = bil === 0;
-  const kodSebenar = pertama ? CONFIG.KOD_ADMIN : CONFIG.KOD_UNIT;
+  const kodSebenar = pertama ? CONFIG.KOD_ADMIN : null;
   if (!kodSebenar || /^UBAH-KOD/.test(kodSebenar)) {
     throw new Ralat_('Kod pendaftaran belum ditetapkan dalam code.gs.');
   }
-  const kunci = 'daftar';
-  semakKunci_(kunci);
-  if (!sama_(String(r.kod || '').trim(), kodSebenar)) {
-    gagal_(kunci);
-    throw new Ralat_('Kod pendaftaran salah.');
+  if (pertama) {
+    // pengguna pertama: butuh KOD_ADMIN
+    if (!sama_(String(r.kod || '').trim(), kodSebenar)) {
+      throw new Ralat_('Kod pendaftaran salah.');
+    }
   }
+  // pengguna berikut: tiada perlu code
 
   const nama = teks_(r.nama, 60);
   const emel = String(r.emel || '').trim().toLowerCase();
@@ -171,7 +186,7 @@ function daftar_(r) {
   const hash = hashKl_(kl, salt);
   // 10 lajur sepadan dengan HDR.Pengguna (termasuk foto)
   tambahBaris_(jadual_(SH.PENGGUNA), [id, nama, emel, salt, hash, peranan, status, dicipta, '', '']);
-  resetGagal_(kunci);
+  // users pertama tiada perlu resetGagal; bagi sisanya, sekiranya perlu
   log_(emel, 'daftar', peranan + '/' + status);
 
   if (pertama) semaiMenu_();
@@ -482,7 +497,7 @@ function sha_(s) {
 }
 function hashKl_(kl, salt) {
   let h = kl + ':' + salt;
-  for (let i = 0; i < 200; i++) h = sha_(h + salt);
+  for (let i = 0; i < 5000; i++) h = sha_(h + salt);
   return h;
 }
 function sama_(a, b) {
@@ -688,12 +703,11 @@ function out_(obj) {
 
 /** Jalankan SEKALI selepas tampal kod: cipta/naik taraf semua sheet & minta kebenaran. */
 function setup() {
-  if (/^UBAH-KOD/.test(CONFIG.KOD_ADMIN) || /^UBAH-KOD/.test(CONFIG.KOD_UNIT)) {
-    Logger.log('AMARAN: Sila tukar CONFIG.KOD_ADMIN dan CONFIG.KOD_UNIT sebelum mendaftar.');
+  if (/^UBAH-KOD/.test(CONFIG.KOD_ADMIN)) {
+    Logger.log('AMARAN: Sila tukar CONFIG.KOD_ADMIN sebelum mendaftar.');
   }
-  if (CONFIG.KOD_ADMIN && CONFIG.KOD_ADMIN === CONFIG.KOD_UNIT) {
-    Logger.log('AMARAN: KOD_ADMIN dan KOD_UNIT sepatutnya berbeza.');
-  }
+  // KOD_UNIT tiada perlu untuk Opsi 1 - ahli boleh daftar tanpa code
+  validateConfig();
   jadual_(SH.PENGGUNA);
   jadual_(SH.SESI);
   jadual_(SH.LOG);
