@@ -346,7 +346,7 @@ const ss = {
   del(k) { try { sessionStorage.removeItem(k); } catch {} }
 };
 function storageSet(k, v) { S.rememberMe ? ls.set(k, v) : ss.set(k, v); }
-function storageGet(k, d = null) { return ls.get(k, d) ?? ss.get(k, d); }
+function storageGet(k, d = null) { const v = ls.get(k); return v !== null ? v : ss.get(k, d); }
 function storageDel(k) { ls.del(k); ss.del(k); }
 const WARNA = ['blue','green','orange','red','purple','teal','pink','indigo','yellow','gray'];
 const EMOJI = ['🔗','📁','📂','📄','📝','📋','📊','📈','📅','🕘','⏰','⚖️','🚨','🚔','🚶','🎒','🎖️','📜','✉️','📣','🤝','🧑‍🏫','🖥️','🏫','👥','👤','🛡️','🔒','🔑','📞','📍','🗒️','📌','🏆','⭐','❗','✅','🧾','📚','🎓'];
@@ -420,7 +420,7 @@ function setMode(m, simpanMesej) {
   $('#f-reg').hidden = m !== 'reg';
   if (!simpanMesej) setAuthErr('');
   $('#r-hint').textContent = m === 'reg'
-    ? 'Daftar akaun baharu. Akaun pertama akan jadi Admin; ahli lain akan jadi ahli.'
+    ? 'Akaun pertama menjadi Admin. Pengguna lain terus aktif sebagai ahli.'
     : '';
 }
 
@@ -431,6 +431,7 @@ async function bukaAuth() {
     $('#seg').hidden = false;
     setMode(r.adaDaftar ? 'login' : 'reg', true);
   } else if (r.net) setAuthErr('Tiada sambungan. Semak internet / URL backend.');
+  else setAuthErr(r.ralat || 'Ralat backend.');
 }
 $('#seg').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b && b.tagName === 'BUTTON') setMode(b.dataset.m); });
 $$('.eye').forEach(b => b.addEventListener('click', () => {
@@ -440,7 +441,7 @@ $$('.eye').forEach(b => b.addEventListener('click', () => {
 $('#f-login').addEventListener('submit', async e => {
   e.preventDefault(); setAuthErr(''); const btn = $('button[type=submit]', e.target); busy(btn, true);
   const remember = $('#l-ingat').checked;
-  const emel = $('#l-emel').value;
+  const emel = $('#l-emel').value.trim().toLowerCase();
   S.rememberMe = remember;
   const r = await api('log_masuk', { emel, katalaluan: $('#l-kl').value });
   busy(btn, false);
@@ -452,9 +453,14 @@ $('#f-login').addEventListener('submit', async e => {
 });
 $('#f-reg').addEventListener('submit', async e => {
   e.preventDefault(); setAuthErr(''); const btn = $('button[type=submit]', e.target); busy(btn, true);
-  const r = await api('daftar', { nama: $('#r-nama').value, emel: $('#r-emel').value, katalaluan: $('#r-kl').value });
+  const emelDaftar = $('#r-emel').value.trim().toLowerCase();
+  const r = await api('daftar', { nama: $('#r-nama').value.trim(), emel: emelDaftar, katalaluan: $('#r-kl').value });
   busy(btn, false);
-  if (r.ok) { $('#r-kl').value = ''; mulaSesi(r); if (r.pengguna?.peranan === 'admin') toast('Akaun admin dicipta. Tetapkan pautan unit di Urus Menu.', 4000); }
+  if (r.ok) {
+    S.rememberMe = true; ls.set('pdm_remember', { emel: emelDaftar, remember: true });
+    $('#r-kl').value = ''; mulaSesi(r);
+    toast(r.pengguna?.peranan === 'admin' ? 'Akaun admin dicipta. Tetapkan pautan unit di Urus Menu.' : 'Akaun dicipta. Selamat datang!', 4000);
+  }
   else setAuthErr(r.ralat);
 });
 
@@ -558,6 +564,7 @@ $('#v-home').addEventListener('click', e => {
   const m = S.menu.find(x => x.id === t.dataset.id); if (!m) return;
   if (!m.url) { if (isAdmin()) { toast('Pautan belum ditetapkan — tetapkan sekarang'); return openEditor(m.id); } return toast('Pautan ini belum ditetapkan oleh admin.'); }
   S.recent = [m.id, ...S.recent.filter(i => i !== m.id)].slice(0, 4); storageSet('pdm_recent', S.recent);
+  if (!/^https?:\/\//i.test(m.url)) return toast('Pautan tidak sah.');
   window.open(m.url, '_blank', 'noopener,noreferrer');
 });
 
@@ -735,7 +742,7 @@ function drawUsers() {
     const l = S.users.filter(u => u.status === st);
     if (l.length) h += `<div class="sec-title">${t} · ${l.length}</div><div class="list">${l.map(baris).join('')}</div>`;
   });
-  h += `<p class="note">Semua orang boleh mendaftar tanpa kod. Akaun pertama akan jadi Admin; ahli lain akan jadi ahli dan aktif.</p>`;
+  h += `<p class="note">Pendaftaran terbuka tanpa kod. Akaun pertama menjadi Admin; pengguna lain terus aktif sebagai ahli.</p>`;
   $('#v-users').innerHTML = h;
 }
 
