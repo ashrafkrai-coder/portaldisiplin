@@ -21,18 +21,17 @@ Pautan itu **tidak dihantar langsung** ke peranti ahli — bukan sekadar disembu
 
 ## Aliran pendaftaran
 
-1. **Akaun pertama** (Ketua Unit) mendaftar dengan `KOD_ADMIN` → terus jadi admin.
-2. **Ahli lain** mendaftar dengan `KOD_UNIT` → status **Menunggu**.
-3. Admin buka tab **Pengguna** → **Lulus** (atau Tolak). Ahli kemudian boleh log masuk.
+1. **Akaun pertama** (Ketua Unit) mendaftar dan masukkan `KOD_ADMIN` → terus jadi admin.
+2. **Ahli lain** mendaftar tanpa kod (nama, emel, kata laluan) → terus jadi ahli dan aktif.
 
-Kod diberi kepada ahli secara lisan / WhatsApp unit. Tanpa kelulusan admin, kod sahaja tidak cukup.
+`KOD_ADMIN` hanya digunakan oleh akaun pertama. Ahli lain tidak perlu kod.
 
 ## Pemasangan
 
 ### 1. Backend (±5 minit)
 1. Buat Google Sheet baru (cth: "Portal Disiplin DB") → **Extensions → Apps Script**.
 2. Tampal seluruh `code.gs`.
-3. Ubah **dua** kod dalam `CONFIG`: `KOD_ADMIN` dan `KOD_UNIT` (mesti berbeza).
+3. Ubah `CONFIG.KOD_ADMIN` kepada kod selamat sendiri. Hanya akaun pertama perlu kod ini.
 4. Pilih fungsi **setup** → **Run** → **Allow**.
 5. **Deploy → New deployment → Web app** · Execute as: **Me** · Who has access: **Anyone**.
 6. Salin URL berakhir `/exec`.
@@ -45,7 +44,7 @@ Muat naik semua fail (kekal folder `icons/`) ke GitHub Pages / Netlify / Cloudfl
 ### 3. Mula guna
 1. **Ketua Unit** dahulu: buka apl → tampal URL `/exec` → tab Daftar → guna `KOD_ADMIN`.
 2. Tab **Urus Menu** → ketik setiap pautan, tampal URL Google Drive; tetapkan Akses (Semua / Admin sahaja).
-3. Beri URL apl + `KOD_UNIT` kepada guru unit. Mereka daftar, anda luluskan dalam tab **Pengguna**.
+3. Beri URL apl kepada guru unit. Mereka daftar tanpa kod dan terus aktif.
 4. **iPhone:** Safari → Kongsi → **Tambah ke Skrin Utama**. **Android:** menu ⋮ → **Pasang apl**.
 
 ## Keselamatan
@@ -53,7 +52,6 @@ Muat naik semua fail (kekal folder `icons/`) ke GitHub Pages / Netlify / Cloudfl
 - Kata laluan disimpan sebagai hash bergaram; token sesi juga di-hash. Sesi 30 hari.
 - Semua semakan peranan dibuat di **pelayan**, bukan di skrin. Ahli tidak boleh memanggil tindakan admin.
 - Kunci 10 minit selepas 5 percubaan salah — **dikira setiap emel**, jadi seorang pengguna tidak mengunci orang lain.
-  Kod pendaftaran juga dikunci selepas 5 percubaan salah.
 - Menggantung / memadam pengguna dan menetapkan semula kata laluan menamatkan sesi mereka serta-merta.
 - Admin tunggal tidak boleh menggantung, memadam atau menurunkan taraf dirinya sendiri.
 - Sheet **Log** merekod pendaftaran, log masuk (berjaya/gagal), ubah menu dan tindakan admin.
@@ -66,14 +64,14 @@ Muat naik semua fail (kekal folder `icons/`) ke GitHub Pages / Netlify / Cloudfl
   kes & rekod murid kepada **Restricted** dan kongsi kepada individu tertentu sahaja (PDPA). Pautan "Admin sahaja"
   menyembunyikan pautan dalam portal, tetapi sesiapa yang diberi pautan Drive itu secara terus masih boleh membukanya.
 - Jangan simpan nama / No. KP murid dalam Google Sheet backend ini.
-- Had 30 pengguna dan 150 pautan (boleh diubah dalam `CONFIG`).
+- Had 50 pengguna dan 200 pautan (boleh diubah dalam `CONFIG`).
 
 ## Kecemasan
 
 | Masalah | Penyelesaian (Apps Script → pilih fungsi → Run) |
 |---|---|
 | Admin terkunci keluar / terpadam | Ubah `EMEL` dalam `pulihAdmin()` kepada emel akaun itu, kemudian Run |
-| Semua akaun hilang akses | `resetPengguna()` — padam semua akaun & sesi; akaun pertama yang daftar jadi admin semula (menu & log kekal) |
+| Semua akaun hilang akses | `resetPengguna()` — padam semua akaun & sesi; akaun pertama yang daftar semula dengan `KOD_ADMIN` jadi admin (menu & log kekal) |
 | Ahli lupa kata laluan | Admin: tab Pengguna → ketik nama → **Set semula kata laluan** (kata laluan sementara dipaparkan sekali) |
 
 ## Kemas kini apl

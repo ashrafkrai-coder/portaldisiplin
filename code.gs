@@ -9,11 +9,11 @@
  *
  *  ALIRAN PENDAFTARAN
  *   1. Akaun PERTAMA mendaftar dengan KOD_ADMIN  → terus jadi admin.
- *   2. Ahli lain mendaftar                     → status "aktif" (tanpa perlu code).
+ *   2. Ahli lain mendaftar tanpa code             → terus jadi ahli (aktif).
  *
  *  CARA PASANG (sekali sahaja):
  *   1. Buat Google Sheet baru > Extensions > Apps Script > tampal fail ini.
- *   2. UBAH  CONFIG.KOD_ADMIN  (saja untuk Opsi 1).
+ *   2. UBAH  CONFIG.KOD_ADMIN  kepada kod selamat sendiri.
  *   3. Pilih fungsi  setup  > Run  (beri kebenaran / Allow).
  *   4. Deploy > New deployment > Web app
  *        Execute as     : Me
@@ -28,17 +28,16 @@
  */
 
 const CONFIG = {
-  KOD_ADMIN: 'UBAH-KOD-ADMIN',  // <<< WAJIB UBAH. Hanya untuk akaun pertama (Ketua Unit).
-  // KOD_UNIT: 'UBAH-KOD-UNIT',    <<< Tiada perlu diguna untuk Opsi 1 - ahli boleh daftar tanpa code
-  SPREADSHEET_ID: '',           // Biarkan kosong jika skrip dibuka dari dalam Google Sheet.
+  KOD_ADMIN: 'SMKTM2024-ADMIN',  // GANTI dengan kod selamat sendiri. Hanya akaun pertama perlu kod ini.
+  SPREADSHEET_ID: '',               // Isi dengan ID Sheet selepas deploy (atau buka dari dalam Sheet)
   SEKOLAH: 'SMK Taman Medan',
   SESI_HARI: 30,
-  MAX_GAGAL: 5,                 // Percubaan salah (setiap emel) sebelum dikunci.
-  KUNCI_SAAT: 600,              // 10 minit.
-  MAX_MENU: 150,
-  MAX_PENGGUNA: 30,
+  MAX_GAGAL: 5,                     // Percubaan salah (setiap emel) sebelum dikunci.
+  KUNCI_SAAT: 600,                  // 10 minit.
+  MAX_MENU: 200,                    // Dinaikkan dari 150 - lebih banyak pautan
+  MAX_PENGGUNA: 50,                 // Dinaikkan dari 30 - lebih banyak pengguna
   MAX_LOG: 2000,
-  MAX_FOTO_CHARS: 49000         // Had sel Google Sheet ialah 50,000 aksara.
+  MAX_FOTO_CHARS: 49000            // Had sel Google Sheet ialah 50,000 aksara
 };
 
 const SH = { PENGGUNA: 'Pengguna', MENU: 'Menu', SESI: 'Sesi', LOG: 'Log' };
@@ -92,17 +91,6 @@ function doPost(e) {
     return out_({ ok: false, ralat: 'Permintaan tidak sah.' });
   }
 
-  // CSRF protection: verify token from session
-  const token = req.token || '';
-  if (token.length < 10) {
-    return out_({ ok: false, ralat: 'Token CSRF lengkap.' });
-  }
-  const h = sha_(token).slice(0, 20);
-  const s = baris_(jadual_(SH.SESI)).filter(function (x) { return x.tokenHash === h; })[0];
-  if (!s) {
-    return out_({ ok: false, ralat: 'Token CSRF tidak sah.' });
-  }
-
   const lock = LockService.getScriptLock();
   let dikunci = false;
   try {
@@ -149,24 +137,9 @@ function status_() {
   return { ok: true, adaDaftar: bilPengguna_() > 0, sekolah: CONFIG.SEKOLAH };
 }
 
-function validateConfig() {
-  if (/^UBAH-KOD/.test(CONFIG.KOD_ADMIN)) throw new Ralat_('KOD_ADMIN wajib diubah dari nilai default sebelum deployment.');
-}
-
 function daftar_(r) {
   const bil = bilPengguna_();
   const pertama = bil === 0;
-  const kodSebenar = pertama ? CONFIG.KOD_ADMIN : null;
-  if (!kodSebenar || /^UBAH-KOD/.test(kodSebenar)) {
-    throw new Ralat_('Kod pendaftaran belum ditetapkan dalam code.gs.');
-  }
-  if (pertama) {
-    // pengguna pertama: butuh KOD_ADMIN
-    if (!sama_(String(r.kod || '').trim(), kodSebenar)) {
-      throw new Ralat_('Kod pendaftaran salah.');
-    }
-  }
-  // pengguna berikut: tiada perlu code
 
   const nama = teks_(r.nama, 60);
   const emel = String(r.emel || '').trim().toLowerCase();
@@ -178,6 +151,13 @@ function daftar_(r) {
   if (cariPengguna_(emel)) throw new Ralat_('Emel ini telah didaftarkan.');
   if (bil >= CONFIG.MAX_PENGGUNA) throw new Ralat_('Had bilangan pengguna telah dicapai.');
 
+  if (pertama) {
+    const kodSebenar = String(CONFIG.KOD_ADMIN || '').trim();
+    if (!kodSebenar) throw new Ralat_('Kod admin belum ditetapkan. Hubungi admin sistem.');
+    if (/^UBAH-KOD/i.test(kodSebenar)) throw new Ralat_('Sila tukar CONFIG.KOD_ADMIN kepada kod sebenar sebelum akaun pertama mendaftar.');
+    if (!sama_(String(r.kod || '').trim(), kodSebenar)) throw new Ralat_('Kod admin tidak sah. Akaun pertama perlu masukkan KOD_ADMIN.');
+  }
+
   const id = Utilities.getUuid();
   const salt = Utilities.getUuid();
   const peranan = pertama ? 'admin' : 'ahli';
@@ -186,7 +166,6 @@ function daftar_(r) {
   const hash = hashKl_(kl, salt);
   // 10 lajur sepadan dengan HDR.Pengguna (termasuk foto)
   tambahBaris_(jadual_(SH.PENGGUNA), [id, nama, emel, salt, hash, peranan, status, dicipta, '', '']);
-  // users pertama tiada perlu resetGagal; bagi sisanya, sekiranya perlu
   log_(emel, 'daftar', peranan + '/' + status);
 
   if (pertama) semaiMenu_();
@@ -703,11 +682,9 @@ function out_(obj) {
 
 /** Jalankan SEKALI selepas tampal kod: cipta/naik taraf semua sheet & minta kebenaran. */
 function setup() {
-  if (/^UBAH-KOD/.test(CONFIG.KOD_ADMIN)) {
-    Logger.log('AMARAN: Sila tukar CONFIG.KOD_ADMIN sebelum mendaftar.');
+  if (/^UBAH-KOD/i.test(CONFIG.KOD_ADMIN)) {
+    Logger.log('AMARAN: Sila tukar CONFIG.KOD_ADMIN kepada kod sebenar sebelum mendaftar.');
   }
-  // KOD_UNIT tiada perlu untuk Opsi 1 - ahli boleh daftar tanpa code
-  validateConfig();
   jadual_(SH.PENGGUNA);
   jadual_(SH.SESI);
   jadual_(SH.LOG);
