@@ -21,20 +21,17 @@ Pautan itu **tidak dihantar langsung** ke peranti ahli — bukan sekadar disembu
 
 ## Aliran pendaftaran
 
-1. **Akaun pertama** (Ketua Unit) mendaftar dan masukkan `KOD_ADMIN` → terus jadi admin.
+1. **Akaun pertama** (Ketua Unit) mendaftar tanpa kod → terus jadi admin.
 2. **Ahli lain** mendaftar tanpa kod (nama, emel, kata laluan) → terus jadi ahli dan aktif.
-
-`KOD_ADMIN` hanya digunakan oleh akaun pertama. Ahli lain tidak perlu kod.
 
 ## Pemasangan
 
 ### 1. Backend (±5 minit)
 1. Buat Google Sheet baru (cth: "Portal Disiplin DB") → **Extensions → Apps Script**.
 2. Tampal seluruh `code.gs`.
-3. Ubah `CONFIG.KOD_ADMIN` kepada kod selamat sendiri. Hanya akaun pertama perlu kod ini.
-4. Pilih fungsi **setup** → **Run** → **Allow**.
-5. **Deploy → New deployment → Web app** · Execute as: **Me** · Who has access: **Anyone**.
-6. Salin URL berakhir `/exec`.
+3. Pilih fungsi **setup** → **Run** → **Allow**.
+4. **Deploy → New deployment → Web app** · Execute as: **Me** · Who has access: **Anyone**.
+5. Salin URL berakhir `/exec`.
 
 > Selepas mengubah `code.gs`: **Deploy → Manage deployments → pensel → New version → Deploy**.
 
@@ -42,7 +39,7 @@ Pautan itu **tidak dihantar langsung** ke peranti ahli — bukan sekadar disembu
 Muat naik semua fail (kekal folder `icons/`) ke GitHub Pages / Netlify / Cloudflare Pages.
 
 ### 3. Mula guna
-1. **Ketua Unit** dahulu: buka apl → tampal URL `/exec` → tab Daftar → guna `KOD_ADMIN`.
+1. **Ketua Unit** dahulu: buka apl → tampal URL `/exec` → tab Daftar (tanpa kod) → terus jadi admin.
 2. Tab **Urus Menu** → ketik setiap pautan, tampal URL Google Drive; tetapkan Akses (Semua / Admin sahaja).
 3. Beri URL apl kepada guru unit. Mereka daftar tanpa kod dan terus aktif.
 4. **iPhone:** Safari → Kongsi → **Tambah ke Skrin Utama**. **Android:** menu ⋮ → **Pasang apl**.
@@ -71,7 +68,7 @@ Muat naik semua fail (kekal folder `icons/`) ke GitHub Pages / Netlify / Cloudfl
 | Masalah | Penyelesaian (Apps Script → pilih fungsi → Run) |
 |---|---|
 | Admin terkunci keluar / terpadam | Ubah `EMEL` dalam `pulihAdmin()` kepada emel akaun itu, kemudian Run |
-| Semua akaun hilang akses | `resetPengguna()` — padam semua akaun & sesi; akaun pertama yang daftar semula dengan `KOD_ADMIN` jadi admin (menu & log kekal) |
+| Semua akaun hilang akses | `resetPengguna()` — padam semua akaun & sesi; akaun pertama yang daftar semula jadi admin (menu & log kekal) |
 | Ahli lupa kata laluan | Admin: tab Pengguna → ketik nama → **Set semula kata laluan** (kata laluan sementara dipaparkan sekali) |
 
 ## Kemas kini apl

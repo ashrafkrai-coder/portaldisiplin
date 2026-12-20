@@ -69,7 +69,6 @@ h1,h2,p{margin:0}
 .group{background:var(--card);border-radius:12px;overflow:hidden;text-align:left;box-shadow:var(--shadow)}
 .group>*+*{border-top:.5px solid var(--sep)}
 .field{display:flex;align-items:center;gap:10px;padding:0 16px;min-height:48px}
-.field[hidden]{display:none!important}
 .field label{flex:none;width:92px;font-size:16px}
 .field input{flex:1;min-width:0;border:0;background:transparent;outline:0;padding:13px 0;font-size:17px}
 .field input::placeholder{color:#a0a0a6}
@@ -285,7 +284,6 @@ h1,h2,p{margin:0}
         <div class="field"><input id="r-emel" type="email" autocomplete="username" placeholder="Emel" required></div>
         <div class="field"><input id="r-kl" type="password" autocomplete="new-password" placeholder="Kata laluan (min. 8 aksara)" minlength="8" required>
           <button type="button" class="eye" data-eye="r-kl" aria-label="Tunjuk kata laluan">Tunjuk</button></div>
-        <div class="field" id="r-kod-field" hidden><input id="r-kod" type="password" autocomplete="off" placeholder="Kod admin"></div>
       </div>
       <p class="hint" id="r-hint"></p>
       <button class="btn" type="submit">Cipta Akaun</button>
@@ -416,22 +414,14 @@ async function segerak() {
 
 /* ---------- Auth UI ---------- */
 function setAuthErr(m, ok) { const e = $('#auth-err'); e.textContent = m || ''; e.classList.toggle('ok', !!ok); }
-let daftarPertama = false;
-
 function setMode(m, simpanMesej) {
   $('#seg').dataset.m = m;
   $('#f-login').hidden = m !== 'login';
   $('#f-reg').hidden = m !== 'reg';
   if (!simpanMesej) setAuthErr('');
-  const perluKod = m === 'reg' && daftarPertama;
-  $('#r-kod-field').hidden = !perluKod;
-  $('#r-kod').required = perluKod;
-  if (!perluKod) $('#r-kod').value = '';
-  $('#r-hint').textContent = m !== 'reg'
-    ? ''
-    : daftarPertama
-      ? 'Akaun pertama: masukkan KOD_ADMIN untuk menjadi Admin (Ketua Unit).'
-      : 'Tiada perlu kod. Isi nama, emel dan kata laluan sahaja.';
+  $('#r-hint').textContent = m === 'reg'
+    ? 'Daftar akaun baharu. Akaun pertama akan jadi Admin; ahli lain akan jadi ahli.'
+    : '';
 }
 
 async function bukaAuth() {
@@ -439,7 +429,6 @@ async function bukaAuth() {
   const r = await api('status');
   if (r.ok) {
     $('#seg').hidden = false;
-    daftarPertama = !r.adaDaftar;
     setMode(r.adaDaftar ? 'login' : 'reg', true);
   } else if (r.net) setAuthErr('Tiada sambungan. Semak internet / URL backend.');
 }
@@ -463,9 +452,9 @@ $('#f-login').addEventListener('submit', async e => {
 });
 $('#f-reg').addEventListener('submit', async e => {
   e.preventDefault(); setAuthErr(''); const btn = $('button[type=submit]', e.target); busy(btn, true);
-  const r = await api('daftar', { nama: $('#r-nama').value, emel: $('#r-emel').value, katalaluan: $('#r-kl').value, kod: $('#r-kod').value });
+  const r = await api('daftar', { nama: $('#r-nama').value, emel: $('#r-emel').value, katalaluan: $('#r-kl').value });
   busy(btn, false);
-  if (r.ok) { $('#r-kl').value = ''; $('#r-kod').value = ''; mulaSesi(r); if (r.pengguna?.peranan === 'admin') toast('Akaun admin dicipta. Tetapkan pautan unit di Urus Menu.', 4000); }
+  if (r.ok) { $('#r-kl').value = ''; mulaSesi(r); if (r.pengguna?.peranan === 'admin') toast('Akaun admin dicipta. Tetapkan pautan unit di Urus Menu.', 4000); }
   else setAuthErr(r.ralat);
 });
 
@@ -746,7 +735,7 @@ function drawUsers() {
     const l = S.users.filter(u => u.status === st);
     if (l.length) h += `<div class="sec-title">${t} · ${l.length}</div><div class="list">${l.map(baris).join('')}</div>`;
   });
-  h += `<p class="note">Ahli baharu boleh mendaftar tanpa code. Akaun pertama gunakan <b>KOD_ADMIN</b> untuk menjadi admin. Ahli lain daftar tanpa code dan aktif sekaligus.</p>`;
+  h += `<p class="note">Semua orang boleh mendaftar tanpa kod. Akaun pertama akan jadi Admin; ahli lain akan jadi ahli dan aktif.</p>`;
   $('#v-users').innerHTML = h;
 }
 
