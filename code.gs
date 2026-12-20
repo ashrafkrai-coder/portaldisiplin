@@ -8,19 +8,18 @@
  *   • ahli   – Guru unit. Lihat pautan yang dibenarkan sahaja.
  *
  *  ALIRAN PENDAFTARAN
- *   1. Akaun PERTAMA mendaftar dengan KOD_ADMIN  → terus jadi admin.
- *   2. Ahli lain mendaftar tanpa code             → terus jadi ahli (aktif).
+ *   1. Akaun PERTAMA mendaftar (tanpa code) → terus jadi admin.
+ *   2. Ahli lain mendaftar (tanpa code)     → terus jadi ahli (aktif).
  *
  *  CARA PASANG (sekali sahaja):
  *   1. Buat Google Sheet baru > Extensions > Apps Script > tampal fail ini.
- *   2. UBAH  CONFIG.KOD_ADMIN  kepada kod selamat sendiri.
- *   3. Pilih fungsi  setup  > Run  (beri kebenaran / Allow).
- *   4. Deploy > New deployment > Web app
+ *   2. Pilih fungsi  setup  > Run  (beri kebenaran / Allow).
+ *   3. Deploy > New deployment > Web app
  *        Execute as     : Me
  *        Who has access : Anyone
- *   5. Salin URL /exec → tampal dalam apl.
+ *   4. Salin URL /exec → tampal dalam apl.
  *
- *  Selepas ubah kod: Deploy > Manage deployments > pensel > New version > Deploy
+ *  Selepas ubah fail code.gs: Deploy > Manage deployments > pensel > New version > Deploy
  *
  *  Sheet: Pengguna (tersembunyi) · Menu · Sesi (tersembunyi) · Log
  *  NOTA: Pemilik Google Sheet ini boleh melihat semua sheet. Jangan kongsi Sheet ini.
@@ -28,7 +27,6 @@
  */
 
 const CONFIG = {
-  KOD_ADMIN: 'SMKTM2024-ADMIN',  // GANTI dengan kod selamat sendiri. Hanya akaun pertama perlu kod ini.
   SPREADSHEET_ID: '',               // Isi dengan ID Sheet selepas deploy (atau buka dari dalam Sheet)
   SEKOLAH: 'SMK Taman Medan',
   SESI_HARI: 30,
@@ -151,13 +149,6 @@ function daftar_(r) {
   if (cariPengguna_(emel)) throw new Ralat_('Emel ini telah didaftarkan.');
   if (bil >= CONFIG.MAX_PENGGUNA) throw new Ralat_('Had bilangan pengguna telah dicapai.');
 
-  if (pertama) {
-    const kodSebenar = String(CONFIG.KOD_ADMIN || '').trim();
-    if (!kodSebenar) throw new Ralat_('Kod admin belum ditetapkan. Hubungi admin sistem.');
-    if (/^UBAH-KOD/i.test(kodSebenar)) throw new Ralat_('Sila tukar CONFIG.KOD_ADMIN kepada kod sebenar sebelum akaun pertama mendaftar.');
-    if (!sama_(String(r.kod || '').trim(), kodSebenar)) throw new Ralat_('Kod admin tidak sah. Akaun pertama perlu masukkan KOD_ADMIN.');
-  }
-
   const id = Utilities.getUuid();
   const salt = Utilities.getUuid();
   const peranan = pertama ? 'admin' : 'ahli';
@@ -181,8 +172,9 @@ function logMasuk_(r) {
   const kunci = kunciMasuk_(emel);
   semakKunci_(kunci);
   const u = cariPengguna_(emel);
-  // Hash tetap dikira walaupun emel tiada, supaya masa tindak balas tidak membocorkan akaun yang wujud.
-  const sah = u ? sama_(hashKl_(kl, u.salt), u.hash) : (hashKl_(kl, 'tiada-akaun'), false);
+  let sah = false;
+  if (u) sah = sahKataLaluan_(u, kl);
+  else sama_(hashKl_(kl, 'tiada-akaun'), 'x');
   if (!sah) {
     gagal_(kunci);
     log_(teks_(emel, 120), 'log_masuk_gagal', '');
@@ -231,7 +223,7 @@ function tukarKataLaluan_(r) {
 
   const kunci = 'tukar:' + sha_(u.emel).slice(0, 20);
   semakKunci_(kunci);
-  if (!sama_(hashKl_(lama, u.salt), u.hash)) {
+  if (!sahKataLaluan_(u, lama)) {
     gagal_(kunci);
     throw new Ralat_('Kata laluan semasa salah.');
   }
@@ -479,6 +471,15 @@ function hashKl_(kl, salt) {
   for (let i = 0; i < 5000; i++) h = sha_(h + salt);
   return h;
 }
+function hashKlLama_(kl, salt) {
+  let h = kl + ':' + salt;
+  for (let i = 0; i < 200; i++) h = sha_(h + salt);
+  return h;
+}
+function sahKataLaluan_(u, kl) {
+  if (!u) return false;
+  return sama_(hashKl_(kl, u.salt), u.hash) || sama_(hashKlLama_(kl, u.salt), u.hash);
+}
 function sama_(a, b) {
   a = String(a); b = String(b);
   if (a.length !== b.length) return false;
@@ -682,9 +683,6 @@ function out_(obj) {
 
 /** Jalankan SEKALI selepas tampal kod: cipta/naik taraf semua sheet & minta kebenaran. */
 function setup() {
-  if (/^UBAH-KOD/i.test(CONFIG.KOD_ADMIN)) {
-    Logger.log('AMARAN: Sila tukar CONFIG.KOD_ADMIN kepada kod sebenar sebelum mendaftar.');
-  }
   jadual_(SH.PENGGUNA);
   jadual_(SH.SESI);
   jadual_(SH.LOG);
@@ -699,8 +697,7 @@ function resetPengguna() {
     const akhir = sh.getLastRow();
     if (akhir > 1) sh.getRange(2, 1, akhir - 1, Math.max(sh.getLastColumn(), 1)).clearContent();
   });
-  resetGagal_('daftar');
-  Logger.log('Semua akaun & sesi dipadam. Daftar semula dengan KOD_ADMIN.');
+  Logger.log('Semua akaun & sesi dipadam. Daftar semula; akaun pertama akan jadi Admin.');
 }
 
 /** Admin terkunci keluar? Tukar EMEL di bawah, kemudian Run. Akaun itu dijadikan admin aktif. */
